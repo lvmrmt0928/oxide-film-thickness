@@ -178,7 +178,7 @@
 <div class="layout">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.3.0 ・ 2026-12-12</span>
+    <span class="ver" id="verBadge">v1.3.1 ・ 2026-12-12</span>
     <div class="filebox">
       <label class="file-label">📂 画像を開く（複数可）<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -214,7 +214,7 @@
           <div class="big">ここにSEM断面画像をドロップ</div>
           <p>読み込むと、下部の黒帯（情報帯）からスケールバーを自動検出し、µm換算を行います。そのあと基準線をクリックで指定します。</p>
         </div>
-        <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 点をドラッグ：点の移動 ／ 選択中は矢印キーで微調整 ／ 右クリック：断続皮膜の区間追加</div>
+        <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 右クリック：断続皮膜の区間追加</div>
         <div class="scale-chip-wrap" id="scaleChipWrap" hidden>
           <button type="button" class="scale-chip" id="scaleChip" aria-expanded="false" title="クリックでスケールバーの拡大図を表示／非表示"><span class="dot" aria-hidden="true"></span><span id="scaleChipText">スケールバー —</span><span class="chev" aria-hidden="true">詳細 ▾</span></button>
           <div class="scale-popup" id="scalePopup" hidden>
@@ -352,8 +352,8 @@
           <li><b>最初に：</b>右の「試料形状」で板状／パイプ状／自由を選んでください。パイプ状は外径（mm）を入力すると半径を自動計算します。</li>
           <li><b>手順2（板状）：</b>端面を2点クリックすると直線として自動確定。<b>（パイプ状）：</b>端面に沿って3点以上（2点でも可）クリックし <kbd>Enter</kbd> で円弧フィット。<b>（自由）：</b>クリックで点を追加し <kbd>Enter</kbd> で確定。<kbd>U</kbd>で1点戻せます。</li>
           <li><b>手順3：</b>皮膜がある側を1点クリックすると、垂線と境界が自動検出されます。</li>
-          <li><b>手順4：</b>点を直接<b>ドラッグ＆ドロップ</b>で移動できます（PowerPointと同じ感覚）。クリックで選択（黄色）→ 別の場所をクリック、でも移動できます。選択中は<b>矢印キー</b>で1px、<kbd>Shift</kbd>＋矢印で10pxずつ微調整できます。</li>
-          <li>母材側の足点も同じ方法で自由に動かせます。境界点は<b>基準線を越えて反対側へも</b>ドラッグできます（膜厚は区間の長さの合計として計算されます）。</li>
+          <li><b>手順4：</b>境界点を直接<b>ドラッグ＆ドロップ</b>で移動できます。移動はその点の<b>垂線方向だけ</b>に拘束され、マウスを横に動かしても点は垂線から外れません。クリックで選択（黄色）→ 別の場所をクリック、でも移動できます（クリック位置は垂線へ射影されます）。選択中は<b>矢印キー</b>で垂線方向の距離を調整できます（上／右で＋1px、下／左で−1px、<kbd>Shift</kbd>＋矢印で10px）。</li>
+          <li>基準線上の<b>足点は移動できません</b>（クリックはその垂線を選択するだけです）。境界点は<b>基準線を越えて反対側へも</b>ドラッグできます（膜厚は区間の長さの合計として計算されます）。</li>
           <li>皮膜が途切れている箇所は、点を選択中に<b>右クリック</b>で境界点を追加すると、区間が交互に合計されます。</li>
           <li><kbd>Esc</kbd>で選択解除。<b>トラックパッド：</b>二本指スクロールは画面移動（パン）で、拡大縮小はしません。ピンチ操作（または <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイール）だけが段階ズーム（1.25倍刻み、アニメーションなし）です。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を押して「スクロール：ズーム」に切り替えてください。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも画面を移動できます。</li>
           <li><b>スケールバー確認：</b>画面右上の小さなチップ（例「スケールバー 53px = 10µm」）が常時表示です。チップをクリックしたときだけ情報帯の拡大図（検出枠つき）が小さく表示され、×ボタンや再クリックで閉じられます。チップ自体はツールバーの「スケール表示」ボタンで表示／非表示を切り替えられます。</li>
@@ -362,7 +362,7 @@
       </div>
     </aside>
   </div>
-  <footer>検出方式は2通りから選べます。既定の「母材側から検出」は、垂線プロファイルを母材側（探索範囲の遠端）から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を持続条件つきで境界とします。従来方式（基準線側から最初に「最大勾配 × 閾値」を超えた点）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.2.3（2026-12-12）</span> はCSV末尾列と注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。</footer>
+  <footer>検出方式は2通りから選べます。既定の「母材側から検出」は、垂線プロファイルを母材側（探索範囲の遠端）から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を持続条件つきで境界とします。従来方式（基準線側から最初に「最大勾配 × 閾値」を超えた点）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.3.1（2026-12-12）</span> はCSV末尾列と注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。v1.3.1では、境界点の移動（ドラッグ／クリック／矢印キー）をその点の垂線方向だけに拘束し（マウス位置・クリック位置は垂線へ射影され、横方向にはずれません）、矢印キーは上／右で距離＋・下／左で距離−として扱うようにしました。基準線上の足点は移動不可とし、クリックはその垂線の選択のみ行います。</footer>
 </div>
 
 <script>
@@ -371,7 +371,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.3.0";
+var APP_VERSION = "v1.3.1";
 var APP_VERSION_DATE = "2026-12-12";
 
 var S = {
@@ -1128,7 +1128,7 @@ function updatePhaseUI(){
     ub.disabled = false; ub.textContent = "↩ 基準線に戻る";
   } else if (S.phase === "correct"){
     setSteps(3);
-    setMsg("手順4：検出結果の確認・修正", "点の近くをクリックで選択 → 正しい位置をクリックで移動。皮膜が途中で途切れている（非連続な）場合は、点を選択した状態で垂線上の境界位置を右クリックすると区間を追加できます。膜厚は各区間の合計になります");
+    setMsg("手順4：検出結果の確認・修正", "境界点はドラッグ／クリック／矢印キーで垂線方向にだけ移動できます（横方向にはずれません）。基準線上の足点は移動できず、クリックで垂線の選択のみ行います。皮膜が途中で途切れている（非連続な）場合は、点を選択した状態で垂線上の境界位置を右クリックすると区間を追加できます。膜厚は各区間の合計になります");
     ub.style.display = "none"; cb.style.display = "none";
   }
   $("redetectBtn").disabled = S.phase !== "correct";
@@ -1773,17 +1773,28 @@ function pointPos(i, k){
   return [S.basePoints[i][0] + S.normals[i][0]*d, S.basePoints[i][1] + S.normals[i][1]*d];
 }
 function movePointTo(i, k, target){
-  if (k === -1){
-    S.basePoints[i] = [target[0], target[1]];
-  } else {
-    var v = [target[0]-S.basePoints[i][0], target[1]-S.basePoints[i][1]];
-    var nd = v[0]*S.normals[i][0] + v[1]*S.normals[i][1];
-    // 基準線を越えて反対側（負の距離）へも移動できるよう、下限は 0 ではなく −探索長とする。
-    // 隣の境界点との前後関係だけは保ち、区間の交互解釈が崩れないようにする。
-    var lo = k > 0 ? S.boundaries[i][k-1] : -S.searchLenPx;
-    var hi = (k + 1 < S.boundaries[i].length) ? S.boundaries[i][k+1] : S.searchLenPx;
-    S.boundaries[i][k] = Math.min(Math.max(nd, lo), hi);
-  }
+  // v1.3.1：足点（k === -1、基準線上の点）は移動不可。クリックはその垂線の選択のみとする。
+  // 足点を横（基準線に平行な方向）へずらすと垂線全体の位置が変わってしまうため。
+  if (k === -1) return;
+  // 境界点の移動は、その点が属する垂線の直線上だけに拘束する。
+  // マウス位置を垂線（法線方向）へ射影し、距離だけを変える。横方向の成分は捨てるため、
+  // 基準線上（距離0付近）にある点でも横には一切ずれない。
+  var v = [target[0]-S.basePoints[i][0], target[1]-S.basePoints[i][1]];
+  var nd = v[0]*S.normals[i][0] + v[1]*S.normals[i][1];
+  // 基準線を越えて反対側（負の距離）へも移動できるよう、下限は 0 ではなく −探索長とする。
+  // 隣の境界点との前後関係だけは保ち、区間の交互解釈が崩れないようにする。
+  var lo = k > 0 ? S.boundaries[i][k-1] : -S.searchLenPx;
+  var hi = (k + 1 < S.boundaries[i].length) ? S.boundaries[i][k+1] : S.searchLenPx;
+  S.boundaries[i][k] = Math.min(Math.max(nd, lo), hi);
+  S.methods[i] = "manual";
+}
+/* 矢印キー用：垂線方向の距離を delta(px) だけ増減する。画面の上下左右では動かさない。
+   足点（k === -1）は移動不可なので何もしない。クランプ規則は movePointTo と同一。 */
+function movePointByDistance(i, k, delta){
+  if (k === -1 || !delta) return;
+  var lo = k > 0 ? S.boundaries[i][k-1] : -S.searchLenPx;
+  var hi = (k + 1 < S.boundaries[i].length) ? S.boundaries[i][k+1] : S.searchLenPx;
+  S.boundaries[i][k] = Math.min(Math.max(S.boundaries[i][k] + delta, lo), hi);
   S.methods[i] = "manual";
 }
 canvas.addEventListener("mousedown", function(ev){
@@ -1799,9 +1810,15 @@ canvas.addEventListener("mousedown", function(ev){
     var p = toImageCoords(ev);
     var hit = findNearestPoint(p, 14);
     if (hit){
-      S.dragging = { i: hit.sel.i, k: hit.sel.k };
       S.selected = { i: hit.sel.i, k: hit.sel.k };
-      canvas.style.cursor = "move";
+      if (hit.sel.k !== -1){
+        // 境界点のみドラッグ開始（移動は movePointTo が垂線方向だけに拘束する）
+        S.dragging = { i: hit.sel.i, k: hit.sel.k };
+        canvas.style.cursor = "move";
+      } else {
+        // 足点（基準線上の点）は移動不可：選択のみ行い、ドラッグは開始しない
+        canvas.style.cursor = "pointer";
+      }
       draw(); updateResults();
       ev.preventDefault();
     } else {
@@ -1827,7 +1844,9 @@ canvas.addEventListener("mousemove", function(ev){
   }
   var p = toImageCoords(ev);
   if (S.phase === "correct"){
-    canvas.style.cursor = findNearestPoint(p, 14) ? "move" : "grab";
+    var hov = findNearestPoint(p, 14);
+    // 足点は移動不可（選択のみ）なので move カーソルにしない
+    canvas.style.cursor = hov ? (hov.sel.k === -1 ? "pointer" : "move") : "grab";
   }
   $("coordLabel").textContent = "x " + p[0].toFixed(0) + " , y " + p[1].toFixed(0) + " px" + (S.umPerPx ? " ／ 基準線からの目安 " : "");
   $("coordLabel").textContent = "x " + p[0].toFixed(0) + " , y " + p[1].toFixed(0) + " px";
@@ -1879,6 +1898,14 @@ canvas.addEventListener("contextmenu", function(ev){
   updateResults(); draw();
 });
 function handleCorrectClick(clickPt, button){
+  // v1.3.1：足点（k === -1）が選択中の場合、足点は移動できないため、このクリックを
+  // 「移動」ではなく新たな選択として処理する（足点自身のクリックは何もしない）。
+  if (S.selected && S.selected.k === -1){
+    var curF = pointPos(S.selected.i, S.selected.k);
+    var dfx = curF[0]-clickPt[0], dfy = curF[1]-clickPt[1];
+    if (Math.sqrt(dfx*dfx + dfy*dfy) * S.view.scale < 3) return;
+    S.selected = null;
+  }
   if (!S.selected){
     var cands = selectablePoints();
     var bestJ = -1, bestD = Infinity;
@@ -1970,11 +1997,13 @@ window.addEventListener("keydown", function(ev){
   if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT")) return;
   if (ev.key && ev.key.indexOf("Arrow") === 0 && S.phase === "correct" && S.selected){
     ev.preventDefault();
+    // v1.3.1：矢印キーは画面の上下左右ではなく、垂線方向の距離の増減として扱う。
+    // 上／右で距離 +、下／左で距離 −（Shift で 10px）。横方向へ点がずれる操作はなくす。
+    // 足点（k === -1）は移動不可なのでキーでも動かさない。
+    if (S.selected.k === -1) return;
     var step = ev.shiftKey ? 10 : 1;
-    var dx = ev.key === "ArrowLeft" ? -step : (ev.key === "ArrowRight" ? step : 0);
-    var dy = ev.key === "ArrowUp" ? -step : (ev.key === "ArrowDown" ? step : 0);
-    var pos = pointPos(S.selected.i, S.selected.k);
-    movePointTo(S.selected.i, S.selected.k, [pos[0] + dx, pos[1] + dy]);
+    var delta = (ev.key === "ArrowUp" || ev.key === "ArrowRight") ? step : -step;
+    movePointByDistance(S.selected.i, S.selected.k, delta);
     updateResults(); draw();
     return;
   }
