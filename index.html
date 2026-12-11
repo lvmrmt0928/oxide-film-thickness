@@ -78,6 +78,19 @@
   .empty.drag{outline:3px dashed var(--accent);outline-offset:-12px}
   .zoomhint{position:absolute;left:10px;bottom:8px;font-size:11px;color:rgba(255,255,255,.75);background:rgba(0,0,0,.45);padding:3px 9px;border-radius:99px;pointer-events:none}
   .coord{position:absolute;right:10px;bottom:8px;font-size:11px;color:rgba(255,255,255,.85);background:rgba(0,0,0,.45);padding:3px 9px;border-radius:99px;pointer-events:none}
+  .scale-overlay{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.72);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:9px;padding:7px 9px;max-width:46%;pointer-events:none}
+  .scale-overlay .t{font-size:11.5px;font-weight:700;line-height:1.4}
+  .scale-overlay canvas{display:block;width:100%;height:auto;margin-top:5px;background:#000;border-radius:4px}
+  .step2help{background:var(--accent-soft);border:1px solid var(--accent);border-radius:9px;padding:9px 11px;font-size:12px;line-height:1.6;margin-top:10px;color:var(--ink)}
+  .imglist{display:flex;flex-direction:column;gap:6px}
+  .imgitem{display:flex;gap:8px;align-items:center;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;background:var(--panel2);cursor:pointer;text-align:left;width:100%;color:var(--ink);font-size:12px}
+  .imgitem.cur{border-color:var(--accent);background:var(--accent-soft)}
+  .imgitem .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .imgitem .st{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--panel);border:1px solid var(--line2);white-space:nowrap}
+  .savestatus{font-size:12px;border-radius:8px;padding:8px 10px;margin-top:8px;display:none}
+  .savestatus.show{display:block}
+  .savestatus.ok{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
+  .savestatus.err{background:var(--red-bg);color:var(--red);border:1px solid var(--red)}
   /* ---- side ---- */
   .side{display:flex;flex-direction:column;gap:14px;min-width:0}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
@@ -136,9 +149,9 @@
 <div class="layout">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.1.0 ・ 2026-12-11</span>
+    <span class="ver" id="verBadge">v1.2.0 ・ 2026-12-12</span>
     <div class="filebox">
-      <label class="file-label">📂 画像を開く<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></label>
+      <label class="file-label">📂 画像を開く（複数可）<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
     </div>
     <p class="privacy">画像はこのブラウザの中だけで処理します。サーバーへ送信・保存されることはありません。</p>
@@ -170,7 +183,8 @@
           <div class="big">ここにSEM断面画像をドロップ</div>
           <p>読み込むと、下部の黒帯（情報帯）からスケールバーを自動検出し、µm換算を行います。そのあと基準線をクリックで指定します。</p>
         </div>
-        <div class="zoomhint" id="zoomHint" hidden>ホイール：拡大縮小 ／ Space＋ドラッグ：移動</div>
+        <div class="zoomhint" id="zoomHint" hidden>ホイール：段階ズーム（1.25倍刻み）／ 点をドラッグ：点の移動 ／ 何もない所をドラッグ・Space＋ドラッグ・中ボタン：画面移動 ／ 選択中は矢印キーで微調整</div>
+        <div class="scale-overlay" id="scaleOverlay" hidden><div class="t" id="scaleOverlayText">スケールバー</div><canvas id="scaleThumb" width="220" height="44"></canvas><div style="font-size:10.5px;opacity:.85">▲ 情報帯の拡大図。シアンの枠が検出位置です。本体画面でも下部の情報帯ごと表示しています。</div></div>
         <div class="coord mono" id="coordLabel" hidden></div>
       </div>
       <div style="padding:10px 12px;border-top:1px solid var(--line)">
@@ -184,6 +198,11 @@
     </section>
 
     <aside class="side">
+      <div class="card" id="imageListCard" hidden>
+        <h2>読み込み画像（クリックで切替）</h2>
+        <div class="imglist" id="imageList"></div>
+        <div class="field" style="margin-top:10px;margin-bottom:0"><label for="labelInput">この画像のラベル（試料名など）</label><input type="text" id="labelInput" placeholder="例：261124_02 BE x500"><div class="hint">ラベルはCSV末尾列と注釈画像に記録されます。測定状態は画像ごとに保持されます。</div></div>
+      </div>
       <div class="card" id="shapeCard">
         <h2>試料形状（最初に選択）</h2>
         <div class="seg" role="radiogroup" aria-label="試料形状">
@@ -196,6 +215,7 @@
           <dl class="kv"><dt>基準円の半径</dt><dd class="mono" id="kvRadius">—</dd><dt>円弧フィット</dt><dd id="kvArcFit">未実施</dd></dl>
         </div>
         <p class="hint" style="font-size:11px;color:var(--ink3);margin:8px 0 0" id="shapeHint">板状：母材端面の両端を2点クリックすると直線として自動確定します。</p>
+        <div class="step2help" id="step2Help"></div>
       </div>
       <div class="card" id="scaleCard">
         <h2>スケール換算</h2>
@@ -217,6 +237,7 @@
       <div class="card">
         <h2>測定パラメータ</h2>
         <div class="row2">
+          <div class="field" style="grid-column:1/-1"><label for="detectModeSelect">初期検出の方式</label><select id="detectModeSelect"><option value="substrate" selected>母材側から検出（推奨）：探索範囲の遠端＝母材から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を境界にする</option><option value="baseline">従来方式：基準線側から最初に閾値を超えた点</option></select><div class="hint">厚い皮膜で基準線近くの変化が弱い場合は「母材側から」が有効です。切り替えたら「パラメータで再検出」を押してください。方式はCSV・注釈画像に記録されます。</div></div>
           <div class="field"><label for="spacingInput">垂線の間隔（px）</label><input type="number" id="spacingInput" value="45" min="5" step="1"></div>
           <div class="field"><label for="searchInput">最大探索長（µm）</label><input type="number" id="searchInput" value="50" min="1" step="1"></div>
           <div class="field"><label for="smoothInput">平滑化窓（px）</label><input type="number" id="smoothInput" value="5" min="1" step="2"></div>
@@ -240,11 +261,14 @@
           <tbody id="resultBody"></tbody>
         </table></div>
         <div style="height:10px"></div>
-        <button class="btn primary" id="csvBtn">CSVを保存</button>
+        <button class="btn primary" id="csvBtn">CSVを保存（この画像）</button>
+        <button class="btn" id="bulkCsvBtn">全画像分をまとめてCSV保存</button>
+        <button class="btn" id="bulkPngBtn">全画像分の注釈PNGを保存</button>
+        <div class="savestatus" id="saveStatus" role="status"></div>
         <button class="btn" id="pngBtn">注釈PNGを保存（検出過程つき）</button>
         <div style="height:10px"></div>
         <h2 style="font-size:13px;font-weight:800;margin:0 0 8px">保存先フォルダ</h2>
-        <p style="font-size:12px;color:var(--ink2);margin:0 0 8px" id="dirInfo">未選択：通常のダウンロードで保存します。</p>
+        <p style="font-size:12px;color:var(--ink2);margin:0 0 8px" id="dirInfo">保存先フォルダ：未選択です。この状態で保存すると、ブラウザのダウンロードフォルダに保存されます。</p>
         <button class="btn" id="pickDirBtn">保存先フォルダを選ぶ（ローカル／NAS）</button>
         <p class="hint" style="font-size:11px;color:var(--ink3);margin:6px 0 0" id="dirHint">Chrome／Edgeではフォルダを選んで直接書き込めます。NASはマウントしたフォルダを選んでください（必須ではありません）。</p>
       </div>
@@ -255,15 +279,15 @@
           <li><b>最初に：</b>右の「試料形状」で板状／パイプ状／自由を選んでください。パイプ状は外径（mm）を入力すると半径を自動計算します。</li>
           <li><b>手順2（板状）：</b>端面を2点クリックすると直線として自動確定。<b>（パイプ状）：</b>端面に沿って3点以上（2点でも可）クリックし <kbd>Enter</kbd> で円弧フィット。<b>（自由）：</b>クリックで点を追加し <kbd>Enter</kbd> で確定。<kbd>U</kbd>で1点戻せます。</li>
           <li><b>手順3：</b>皮膜がある側を1点クリックすると、垂線と境界が自動検出されます。</li>
-          <li><b>手順4：</b>点の近く（20px以内）をクリックで選択（黄色）→ 正しい位置をクリックで移動。</li>
+          <li><b>手順4：</b>点を直接<b>ドラッグ＆ドロップ</b>で移動できます（PowerPointと同じ感覚）。クリックで選択（黄色）→ 別の場所をクリック、でも移動できます。選択中は<b>矢印キー</b>で1px、<kbd>Shift</kbd>＋矢印で10pxずつ微調整できます。</li>
           <li>母材側の足点も同じ方法で自由に動かせます。</li>
           <li>皮膜が途切れている箇所は、点を選択中に<b>右クリック</b>で境界点を追加すると、区間が交互に合計されます。</li>
-          <li><kbd>Esc</kbd>で選択解除。ホイールでカーソル中心に拡大できます。</li>
+          <li><kbd>Esc</kbd>で選択解除。ズームはホイール1ノッチ＝1.25倍の段階式（アニメーションなし）。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンで画面を移動できます。</li>
         </ul>
       </div>
     </aside>
   </div>
-  <footer>計算方法は元のPythonツール（measure_thickness.py）と同一です：基準線への垂線に沿って輝度プロファイルを平滑化し、手前から最初に「最大勾配 × 閾値」を超えた点を皮膜の外側境界とします。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.1.0（2026-12-11）</span> はCSV末尾列と注釈画像にも記録されます。</footer>
+  <footer>検出方式は2通りから選べます。既定の「母材側から検出」は、垂線プロファイルを母材側（探索範囲の遠端）から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を持続条件つきで境界とします。従来方式（基準線側から最初に「最大勾配 × 閾値」を超えた点）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.2.0（2026-12-12）</span> はCSV末尾列と注釈画像にも記録されます。</footer>
 </div>
 
 <script>
@@ -272,8 +296,8 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.1.0";
-var APP_VERSION_DATE = "2026-12-11";
+var APP_VERSION = "v1.2.0";
+var APP_VERSION_DATE = "2026-12-12";
 
 var S = {
   fileName: "", stem: "",
@@ -298,6 +322,13 @@ var S = {
   methods: [],
   searchLenPx: 0,
   selected: null,      // {i,k}
+  label: "",
+  detectMode: "substrate",
+  dragging: null,      // {i,k,moved}
+  dragMoved: false,
+  images: [],          // 複数画像の状態保持
+  curIdx: -1,
+  dirName: "",
   view: { scale: 1, ox: 0, oy: 0 },
   panning: false, panStart: null, spaceDown: false,
   hoverRow: -1
@@ -412,6 +443,81 @@ function detectEdgeAlongNormal(basePt, normal, searchLenPx, smoothWindow, minGra
     if (grad[c2] >= threshold) return (margin + (c2 - margin)) * step;
   }
   return margin * step;
+}
+/* 母材側から検出（v1.2.0 既定）：プロファイルを抽出して平滑化する共通処理 */
+function extractProfile(basePt, normal, searchLenPx, smoothWindow){
+  var nSteps = Math.floor(searchLenPx);
+  if (nSteps < 4) return null;
+  var profile = new Float64Array(nSteps);
+  for (var i = 0; i < nSteps; i++){
+    profile[i] = bilinearSample(S.gray, S.grayW, S.grayH, basePt[0] + normal[0]*i, basePt[1] + normal[1]*i);
+  }
+  if (smoothWindow > 1){
+    var sm = new Float64Array(nSteps), half = Math.floor(smoothWindow/2);
+    for (var a = 0; a < nSteps; a++){
+      var sum = 0;
+      for (var k = -half; k < smoothWindow - half; k++){
+        var idx = a + k;
+        if (idx >= 0 && idx < nSteps) sum += profile[idx];
+      }
+      sm[a] = sum / smoothWindow;
+    }
+    profile = sm;
+  }
+  return profile;
+}
+/* 遠端（母材側）から基準線方向へ逆向きに走査し、母材→皮膜の大きな明度変化を境界とする。
+   母材輝度（遠端側の中央値）から持続的に外れることを条件にし、孤立した異物・気泡では止まらない。 */
+function detectEdgeFromSubstrate(basePt, normal, searchLenPx, smoothWindow, minGradientRatio){
+  var profile = extractProfile(basePt, normal, searchLenPx, smoothWindow);
+  if (!profile) return 0;
+  var n = profile.length;
+  var gradLen = n - 1;
+  var grad = new Float64Array(gradLen);
+  for (var g = 0; g < gradLen; g++) grad[g] = Math.abs(profile[g+1] - profile[g]);
+  var margin = Math.max(smoothWindow, 2);
+  if (gradLen <= 2 * margin) return Math.floor(gradLen / 2);
+  var maxV = 0;
+  for (var w2 = margin; w2 < gradLen - margin; w2++) if (grad[w2] > maxV) maxV = grad[w2];
+  if (!(maxV > 0)) return margin;
+  var threshold = maxV * minGradientRatio;
+  // 母材の基準輝度：遠端側 15% の中央値
+  var tailN = Math.max(3, Math.floor(n * 0.15));
+  var tail = [];
+  for (var t = n - tailN; t < n; t++) tail.push(profile[t]);
+  var subBase = medianOf(tail);
+  var sustain = Math.max(3, smoothWindow); // 持続条件（px）
+  for (var c2 = gradLen - margin - 1; c2 >= margin; c2--){
+    if (grad[c2] < threshold) continue;
+    // 母材側（c2より遠方）の平均が母材輝度に近く、皮膜側（手前）の平均が持続的に外れているか
+    var outSum = 0, outCnt = 0, inSum = 0, inCnt = 0;
+    for (var o = c2 + 1; o < Math.min(n, c2 + 1 + sustain); o++){ outSum += profile[o]; outCnt++; }
+    for (var q = c2 - sustain + 1; q <= c2; q++){ if (q >= 0){ inSum += profile[q]; inCnt++; } }
+    if (!outCnt || !inCnt) continue;
+    var outMean = outSum / outCnt, inMean = inSum / inCnt;
+    var jump = Math.abs(outMean - inMean);
+    if (Math.abs(outMean - subBase) <= Math.max(6, jump * 0.45) && jump >= Math.max(5, threshold * 0.8)){
+      // 長めの持続確認：境界から基準線側へ12pxの区間で、母材輝度から外れた点が8割以上あること
+      // （母材内の孤立した異物・気泡は幅が狭く、この条件を満たさない）
+      var L = 12, dev = 0, tot = 0;
+      for (var w3 = Math.max(0, c2 - L + 1); w3 <= c2; w3++){
+        tot++;
+        if (Math.abs(profile[w3] - subBase) > Math.max(5, jump * 0.4)) dev++;
+      }
+      if (tot > 0 && dev / tot >= 0.8) return c2 + 1;
+    }
+  }
+  // 持続条件を満たす点が無い場合は、遠端側から見た最大勾配位置にフォールバック
+  var bestI = margin, bestV = -1;
+  for (var b = margin; b < gradLen - margin; b++) if (grad[b] > bestV){ bestV = grad[b]; bestI = b; }
+  return bestI + 1;
+}
+function detectEdgeDispatch(basePt, normal, searchLenPx, smoothWindow, ratio){
+  if (S.detectMode === "baseline") return detectEdgeAlongNormal(basePt, normal, searchLenPx, smoothWindow, ratio);
+  return detectEdgeFromSubstrate(basePt, normal, searchLenPx, smoothWindow, ratio);
+}
+function detectModeLabel(){
+  return S.detectMode === "baseline" ? "baseline-side (従来方式：基準線側から最初に閾値を超えた点)" : "substrate-side (母材側から逆向き走査：母材→皮膜の明度変化＋持続条件)";
 }
 function segmentsFromBoundaries(boundaries){
   var full = [0].concat(boundaries.slice().sort(function(a,b){return a-b;}));
@@ -579,21 +685,105 @@ function parseMagnification(name){
 }
 
 /* ---------------- 画像読み込み ---------------- */
-function loadFile(file){
-  if (!file) return;
-  var url = URL.createObjectURL(file);
-  var img = new Image();
-  img.onload = function(){
-    URL.revokeObjectURL(url);
-    processImage(img, file.name);
-  };
-  img.onerror = function(){
-    URL.revokeObjectURL(url);
-    setScaleAlert("err", "画像を読み込めませんでした。", "対応形式は .jpg / .png です。別のファイルでお試しください。");
-  };
-  img.src = url;
+function loadFile(file){ loadFiles([file]); }
+function loadFiles(files){
+  var list = Array.prototype.slice.call(files || []).filter(function(f){ return f; });
+  if (!list.length) return;
+  var chain = Promise.resolve();
+  list.forEach(function(file){
+    chain = chain.then(function(){
+      return new Promise(function(res){
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function(){ URL.revokeObjectURL(url); processImage(img, file.name); res(); };
+        img.onerror = function(){
+          URL.revokeObjectURL(url);
+          setScaleAlert("err", "画像を読み込めませんでした：" + file.name, "対応形式は .jpg / .png です。");
+          res();
+        };
+        img.src = url;
+      });
+    });
+  });
 }
+/* ---- 複数画像の状態保持 ---- */
+var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","shape","pipeDiaMm","pipeRadiusPx","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","searchLenPx","selected","label","detectMode"];
+function deepCopyMeasure(o){
+  return {
+    baseline: (o.baseline||[]).map(function(pt){ return pt.slice(); }),
+    clickPoints: (o.clickPoints||[]).map(function(pt){ return pt.slice(); }),
+    sidePoint: o.sidePoint ? o.sidePoint.slice() : null,
+    basePoints: (o.basePoints||[]).map(function(pt){ return pt.slice(); }),
+    tangents: (o.tangents||[]).map(function(pt){ return pt.slice(); }),
+    normals: (o.normals||[]).map(function(pt){ return pt.slice(); }),
+    boundaries: (o.boundaries||[]).map(function(b){ return b.slice(); }),
+    methods: (o.methods||[]).slice(),
+    arc: o.arc ? Object.assign({}, o.arc) : null,
+    barBBox: o.barBBox ? Object.assign({}, o.barBBox) : null,
+    selected: o.selected ? Object.assign({}, o.selected) : null,
+    view: o.view ? Object.assign({}, o.view) : null
+  };
+}
+function snapshotCurrent(){
+  if (S.curIdx < 0 || !S.images[S.curIdx]) return;
+  var e = S.images[S.curIdx], dc = deepCopyMeasure(S);
+  SNAP_KEYS.forEach(function(k){ if (!(k in dc)) e[k] = S[k]; });
+  Object.keys(dc).forEach(function(k){ e[k] = dc[k]; });
+  e.view = { scale: S.view.scale, ox: S.view.ox, oy: S.view.oy };
+  e.shapeRadio = S.shape;
+  e.pipeDiaInput = $("pipeDiaInput").value;
+  e.barPxInput = $("barPxInput").value; e.barUmInput = $("barUmInput").value;
+}
+function restoreEntry(idx){
+  var e = S.images[idx]; if (!e) return;
+  S.curIdx = idx;
+  var dc = deepCopyMeasure(e);
+  SNAP_KEYS.forEach(function(k){ if (!(k in dc)) S[k] = e[k]; });
+  Object.keys(dc).forEach(function(k){ S[k] = dc[k]; });
+  if (e.view) S.view = { scale: e.view.scale, ox: e.view.ox, oy: e.view.oy };
+  document.querySelectorAll('input[name="shape"]').forEach(function(r){ r.checked = (r.value === S.shape); });
+  $("pipeDiaInput").value = e.pipeDiaInput != null ? e.pipeDiaInput : (S.pipeDiaMm || "");
+  $("barPxInput").value = e.barPxInput != null ? e.barPxInput : (S.barPx || "");
+  $("barUmInput").value = e.barUmInput != null ? e.barUmInput : (S.barUm != null ? S.barUm : "");
+  $("detectModeSelect").value = S.detectMode || "substrate";
+  $("labelInput").value = S.label || "";
+  $("fileName").textContent = S.fileName;
+  $("emptyState").style.display = "none";
+  $("zoomHint").hidden = false; $("coordLabel").hidden = false;
+  $("restartBtn").disabled = false;
+  $("resultCard").hidden = !(S.phase === "correct" && S.basePoints.length);
+  updateScaleUI(false); updateShapeUI(); updatePhaseUI();
+  if (S.phase === "correct" && S.basePoints.length) updateResults();
+  renderImageList(); draw();
+}
+function entryStatus(e){
+  if (e.phase === "correct" && e.basePoints && e.basePoints.length) return "完了";
+  if (e.phase === "baseline" || e.phase === "side") return "測定中";
+  return "未測定";
+}
+function renderImageList(){
+  var card = $("imageListCard"), box = $("imageList");
+  if (!S.images.length){ card.hidden = true; return; }
+  card.hidden = false; box.innerHTML = "";
+  S.images.forEach(function(e, idx){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "imgitem" + (idx === S.curIdx ? " cur" : "");
+    var labelPart = e.label ? "（" + e.label + "）" : "";
+    b.innerHTML = '<span class="nm"></span><span class="st"></span>';
+    b.querySelector(".nm").textContent = (idx + 1) + ". " + e.fileName + labelPart;
+    b.querySelector(".st").textContent = entryStatus(e);
+    b.addEventListener("click", function(){ if (idx !== S.curIdx){ snapshotCurrent(); restoreEntry(idx); } });
+    box.appendChild(b);
+  });
+}
+function switchImage(idx){ if (idx !== S.curIdx){ snapshotCurrent(); restoreEntry(idx); } }
+$("labelInput").addEventListener("input", function(){
+  S.label = this.value;
+  if (S.curIdx >= 0 && S.images[S.curIdx]) S.images[S.curIdx].label = this.value;
+  renderImageList();
+});
 function processImage(img, name){
+  snapshotCurrent(); // 前の画像の状態を先に保存（スケール値等が上書きされる前）
   S.fileName = name;
   S.stem = name.replace(/\.[^.]+$/, "");
   S.imgW = img.naturalWidth; S.imgH = img.naturalHeight;
@@ -643,14 +833,20 @@ function processImage(img, name){
   }
   if (S.magnification in SCALE_REF) S.barUm = SCALE_REF[S.magnification];
   updateScaleUI(true);
-  // 状態リセット
+  // 状態リセット（複数画像：現在の画像は関数冒頭で保存済み）
   S.baseline = []; S.clickPoints = []; S.sidePoint = null; S.basePoints = []; S.boundaries = []; S.methods = []; S.selected = null;
+  S.label = S.stem;
+  S.detectMode = $("detectModeSelect").value || "substrate";
   $("fileName").textContent = name;
   $("emptyState").style.display = "none";
   $("zoomHint").hidden = false; $("coordLabel").hidden = false;
   $("resultCard").hidden = true;
   $("restartBtn").disabled = false;
+  S.images.push({ fileName: S.fileName });
+  S.curIdx = S.images.length - 1;
+  $("labelInput").value = S.label;
   fitView();
+  snapshotCurrent(); renderImageList(); updateScaleOverlay();
   if (S.scaleOk) startBaseline();
   else { S.phase = "none"; updatePhaseUI(); draw(); }
 }
@@ -676,6 +872,12 @@ function updateShapeUI(){
   } else {
     $("shapeHint").textContent = "自由：母材端面に沿ってクリックで点を追加し、Enterでポリラインとして確定します。";
   }
+  var help = $("step2Help");
+  if (help){
+    if (S.shape === "pipe") help.innerHTML = "<b>ステップ2（円弧フィット）のやり方：</b> ①右の欄にパイプ外径（mm）を入力 → ②母材端面に沿って<b>3点以上</b>クリック（2点でも可）→ ③ <kbd>Enter</kbd> または「確定」で、入力した外径とスケールから決まる半径の円弧を自動フィット → ④次のステップで皮膜側を1点クリックすると垂線が引かれます。点は <kbd>U</kbd> で1点戻せます。";
+    else if (S.shape === "plate") help.innerHTML = "<b>ステップ2（板状・直線）のやり方：</b> ①母材端面の両端を<b>2点クリック</b> → ②直線として自動確定 → ③次のステップで皮膜側を1点クリックすると垂線が引かれます。";
+    else help.innerHTML = "<b>ステップ2（自由・ポリライン）のやり方：</b> ①母材端面に沿ってクリックで点を追加 → ② <kbd>Enter</kbd> または「確定」でポリラインとして確定 → ③次のステップで皮膜側を1点クリックすると垂線が引かれます。点は <kbd>U</kbd> で1点戻せます。";
+  }
   $("kvArcFit").textContent = S.arc ? ("中心 (" + S.arc.cx.toFixed(1) + ", " + S.arc.cy.toFixed(1) + ") ／ 半径 " + S.arc.r.toFixed(1) + " px ／ 残差RMS " + S.arc.rms.toFixed(2) + " px") : "未実施";
 }
 document.querySelectorAll('input[name="shape"]').forEach(function(r){
@@ -689,6 +891,26 @@ document.querySelectorAll('input[name="shape"]').forEach(function(r){
 });
 $("pipeDiaInput").addEventListener("input", function(){ updateShapeUI(); if (S.phase === "baseline") updatePhaseUI(); });
 
+function updateScaleOverlay(){
+  var ov = $("scaleOverlay");
+  if (!S.imgW || !S.scaleOk){ ov.hidden = true; return; }
+  ov.hidden = false;
+  $("scaleOverlayText").textContent = "スケールバー検出：" + S.barPx + " px = " + S.barUm + " µm（" + S.umPerPx.toFixed(3) + " µm/px）" + (S.barDetected ? "／情報帯から自動検出" : "／手動入力・検出枠なし");
+  var tc = $("scaleThumb"), tctx = tc.getContext("2d");
+  tctx.fillStyle = "#000"; tctx.fillRect(0, 0, tc.width, tc.height);
+  if (S.fullCanvas && S.hasBand){
+    var bandH = S.imgH - S.bandTop;
+    var sx0 = 0, sw = S.imgW;
+    if (S.barBBox){ sx0 = Math.max(0, S.barBBox.x - 90); sw = Math.min(S.imgW - sx0, S.barBBox.w + 180); }
+    var scaleY = tc.height / Math.max(bandH, 1);
+    var dw = Math.min(tc.width, sw * scaleY), dh = bandH * scaleY;
+    tctx.drawImage(S.fullCanvas, sx0, S.bandTop, sw, bandH, 0, 0, dw, dh);
+    if (S.barBBox){
+      tctx.strokeStyle = "#00e5ff"; tctx.lineWidth = 2;
+      tctx.strokeRect((S.barBBox.x - sx0) * scaleY - 2, (S.barBBox.y - S.bandTop) * scaleY - 2, S.barBBox.w * scaleY + 4, S.barBBox.h * scaleY + 4);
+    }
+  }
+}
 function updateScaleUI(fromLoad){
   $("kvMag").textContent = S.magnification === "unknown" ? "不明（ファイル名に x数字 なし）" : S.magnification;
   $("kvSize").textContent = S.imgW ? (S.imgW + " × " + S.imgH + " px") : "—";
@@ -716,6 +938,7 @@ function updateScaleUI(fromLoad){
     setScaleAlert("ok", "スケール確定：" + bp + " px = " + um + " µm", S.barDetected ? "スケールバーは情報帯から自動検出しました（位置は注釈画像に記録されます）。" : "手動入力の値を使っています。");
   }
   updateShapeUI();
+  updateScaleOverlay();
 }
 $("barPxInput").addEventListener("input", function(){ updateScaleUI(false); });
 $("barUmInput").addEventListener("input", function(){ updateScaleUI(false); });
@@ -821,7 +1044,9 @@ function confirmBaseline(){
 }
 
 /* ---------------- 垂線生成＋自動検出 ---------------- */
+$("detectModeSelect").addEventListener("change", function(){ S.detectMode = this.value; });
 function params(){
+  S.detectMode = $("detectModeSelect").value || "substrate";
   return {
     spacing: Math.max(5, parseFloat($("spacingInput").value) || 45),
     searchUm: Math.max(1, parseFloat($("searchInput").value) || 50),
@@ -848,7 +1073,7 @@ function runDetection(){
   S.searchLenPx = p.searchUm / S.umPerPx;
   S.boundaries = []; S.methods = [];
   for (var i = 0; i < S.basePoints.length; i++){
-    var d = detectEdgeAlongNormal(S.basePoints[i], S.normals[i], S.searchLenPx, p.smooth, p.ratio);
+    var d = detectEdgeDispatch(S.basePoints[i], S.normals[i], S.searchLenPx, p.smooth, p.ratio);
     S.boundaries.push([d]); S.methods.push("auto");
   }
   S.selected = null;
@@ -892,6 +1117,7 @@ function updateResults(){
     tb.appendChild(tr);
   });
   $("resultCard").hidden = false;
+  if (S.images.length){ snapshotCurrent(); renderImageList(); }
 }
 
 function shapeLabel(){
@@ -921,6 +1147,12 @@ function downloadBlob(blob, filename){
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
 }
 /* 保存先フォルダ（File System Access API）が選ばれていれば直接書き込み、なければ通常ダウンロード */
+function setSaveStatus(msg, isErr){
+  var el = $("saveStatus");
+  if (!el) return;
+  el.textContent = msg;
+  el.className = "savestatus show " + (isErr ? "err" : "ok");
+}
 function saveBlob(blob, filename){
   if (S.dirHandle){
     return S.dirHandle.getFileHandle(filename, { create: true }).then(function(fh){
@@ -928,42 +1160,90 @@ function saveBlob(blob, filename){
     }).then(function(w){
       return w.write(blob).then(function(){ return w.close(); });
     }).then(function(){
-      $("dirInfo").textContent = "保存先：「" + S.dirHandle.name + "」フォルダに " + filename + " を書き込みました。";
-    }).catch(function(){
+      var msg = "保存しました：「" + S.dirHandle.name + "」フォルダに " + filename + " を書き込みました。";
+      $("dirInfo").textContent = "保存先フォルダ：「" + S.dirHandle.name + "」（選択中）";
+      setSaveStatus(msg, false);
+    }).catch(function(err){
       downloadBlob(blob, filename);
-      $("dirInfo").textContent = "フォルダへの書き込みに失敗したため、通常のダウンロードで保存しました。";
+      var msg = "フォルダ「" + S.dirHandle.name + "」への書き込みに失敗しました（" + (err && err.name ? err.name : "権限エラー") + "）。代わりに通常ダウンロードで保存したため、ファイルはブラウザのダウンロードフォルダに入っています。フォルダを選び直すか、ブラウザの保存許可を確認してください。";
+      $("dirInfo").textContent = msg;
+      setSaveStatus(msg, true);
     });
   }
   downloadBlob(blob, filename);
+  setSaveStatus("保存しました：" + filename + " はブラウザのダウンロードフォルダに保存されました（保存先フォルダが未選択のため）。フォルダへ直接保存したい場合は下のボタンでフォルダを選んでください。", false);
   return Promise.resolve();
 }
 if (window.showDirectoryPicker){
   $("pickDirBtn").addEventListener("click", function(){
     window.showDirectoryPicker().then(function(h){
-      S.dirHandle = h;
-      $("dirInfo").textContent = "保存先：「" + h.name + "」フォルダ（CSV・注釈PNGを直接書き込みます）";
-    }).catch(function(){ /* キャンセル時は何もしない */ });
+      S.dirHandle = h; S.dirName = h.name;
+      $("dirInfo").textContent = "保存先フォルダ：「" + h.name + "」（選択中）。CSV・注釈PNGはこのフォルダへ直接書き込みます。";
+      setSaveStatus("保存先フォルダ「" + h.name + "」を選択しました。", false);
+    }).catch(function(err){
+      if (err && err.name !== "AbortError"){
+        var msg = "フォルダを選択できませんでした（" + err.name + "）。このまま保存するとダウンロードフォルダに保存されます。";
+        $("dirInfo").textContent = msg; setSaveStatus(msg, true);
+      }
+    });
   });
 } else {
   $("pickDirBtn").disabled = true;
-  $("dirHint").textContent = "このブラウザはフォルダへの直接保存（File System Access API）に未対応のため、通常のダウンロードで保存します。フォルダ保存を使いたい場合は Chrome／Edge で開いてください。NASは必須ではありません。";
+  $("dirInfo").textContent = "保存先フォルダ：このブラウザはフォルダへの直接保存（File System Access API）に未対応です。そのため保存したファイルはすべてブラウザのダウンロードフォルダに入ります。フォルダへ直接保存したい場合は Chrome／Edge で開いてください。";
+  $("dirHint").textContent = "理由：File System Access API が使えません（Safari／Firefox 等）。ダウンロードフォルダへの保存は正常な動作です。NASは必須ではありません。";
 }
-$("csvBtn").addEventListener("click", function(){
-  var lens = pointLengths();
-  // 既存列は変更せず、バージョン等の追加情報は末尾列にのみ追加（既存の集約スクリプト互換）
-  var lines = ["point_index,base_x_px,base_y_px,length_px,length_um,n_segments,segments_px,method,scale_um_per_px,image_file,app_version,sample_shape,pipe_diameter_mm"];
-  for (var i = 0; i < lens.length; i++){
-    var segStr = lens[i].pairs.map(function(pr){ return pr[0].toFixed(2) + "-" + pr[1].toFixed(2); }).join(";");
-    lines.push([
+function csvEscape(v){
+  v = String(v == null ? "" : v);
+  return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+function csvHeader(){
+  return "point_index,base_x_px,base_y_px,length_px,length_um,n_segments,segments_px,method,scale_um_per_px,image_file,app_version,sample_shape,pipe_diameter_mm,detection_method,sample_label";
+}
+function csvRowsFor(st){
+  // st: S 互換オブジェクト（basePoints/boundaries/methods/umPerPx/fileName/shape/pipeDiaMm/detectMode/label）
+  var rows = [];
+  var bounds = st.boundaries || [];
+  for (var i = 0; i < bounds.length; i++){
+    var pairs = segmentsFromBoundaries(bounds[i]);
+    var px = 0; pairs.forEach(function(pr){ px += pr[1] - pr[0]; });
+    var segStr = pairs.map(function(pr){ return pr[0].toFixed(2) + "-" + pr[1].toFixed(2); }).join(";");
+    rows.push([
       i,
-      S.basePoints[i][0].toFixed(2), S.basePoints[i][1].toFixed(2),
-      lens[i].px.toFixed(2), lens[i].um.toFixed(3), lens[i].nSeg,
-      segStr, S.methods[i], S.umPerPx.toFixed(5), S.fileName,
-      APP_VERSION, S.shape, (S.shape === "pipe" && S.pipeDiaMm) ? S.pipeDiaMm : ""
+      st.basePoints[i][0].toFixed(2), st.basePoints[i][1].toFixed(2),
+      px.toFixed(2), (px * st.umPerPx).toFixed(3), pairs.length,
+      segStr, st.methods[i], st.umPerPx.toFixed(5), csvEscape(st.fileName),
+      APP_VERSION, st.shape, (st.shape === "pipe" && st.pipeDiaMm) ? st.pipeDiaMm : "",
+      (st.detectMode === "baseline" ? "baseline-side" : "substrate-side"), csvEscape(st.label || "")
     ].join(","));
   }
+  return rows;
+}
+$("csvBtn").addEventListener("click", function(){
+  // 既存列は変更せず、追加情報は末尾列にのみ追加（既存の集約スクリプト互換）
+  var lines = [csvHeader()].concat(csvRowsFor(S));
   var blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
   saveBlob(blob, "measurements_" + S.stem + "_" + timestamp() + ".csv");
+});
+$("bulkCsvBtn").addEventListener("click", function(){
+  snapshotCurrent();
+  var lines = [csvHeader()], done = 0;
+  S.images.forEach(function(e){ if (e.basePoints && e.basePoints.length){ lines = lines.concat(csvRowsFor(e)); done++; } });
+  if (!done){ setSaveStatus("まとめて保存できる測定済み画像がありません。先に測定を完了してください。", true); return; }
+  var blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+  saveBlob(blob, "measurements_all_" + timestamp() + ".csv");
+});
+$("bulkPngBtn").addEventListener("click", function(){
+  snapshotCurrent();
+  var idxs = [];
+  S.images.forEach(function(e, i){ if (e.basePoints && e.basePoints.length) idxs.push(i); });
+  if (!idxs.length){ setSaveStatus("注釈PNGを保存できる測定済み画像がありません。先に測定を完了してください。", true); return; }
+  var startIdx = S.curIdx, n = 0;
+  function next(){
+    if (n >= idxs.length){ switchImage(startIdx); return; }
+    switchImage(idxs[n]); n++;
+    setTimeout(function(){ $("pngBtn").click(); setTimeout(next, 500); }, 60);
+  }
+  next();
 });
 function drawAnnotationTo(c, scaleToImage){
   // c: 描画先ctx（画像座標系）。測定線と基準線（黄色破線）を描く
@@ -991,7 +1271,7 @@ function drawAnnotationTo(c, scaleToImage){
 }
 $("pngBtn").addEventListener("click", function(){
   var st = statsSummary();
-  var panelH = 168;
+  var panelH = 196;
   var oc = document.createElement("canvas");
   oc.width = S.imgW; oc.height = S.imgH + panelH;
   var octx = oc.getContext("2d");
@@ -1022,11 +1302,11 @@ $("pngBtn").addEventListener("click", function(){
   var now = new Date();
   var dt = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0") + "-" + String(now.getDate()).padStart(2,"0") + " " + String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0") + ":" + String(now.getSeconds()).padStart(2,"0");
   var lines = [
-    "酸化皮膜厚測定 " + APP_VERSION + "（" + APP_VERSION_DATE + "） ／ 測定日時 " + dt + " ／ 画像 " + S.fileName,
+    "酸化皮膜厚測定 " + APP_VERSION + "（" + APP_VERSION_DATE + "） ／ 測定日時 " + dt + " ／ 画像 " + S.fileName + (S.label ? " ／ ラベル：" + S.label : ""),
     scaleText,
     "試料形状：" + shapeLabel() + (S.shape === "pipe" ? (" ／ パイプ外径 " + (S.pipeDiaMm ? S.pipeDiaMm + " mm" : "未入力") + (S.arc ? (" ／ 基準円 半径 " + S.arc.r.toFixed(1) + " px・中心 (" + S.arc.cx.toFixed(1) + ", " + S.arc.cy.toFixed(1) + ")・残差RMS " + S.arc.rms.toFixed(2) + " px（半径固定の最小二乗フィット）") : "")) : "") + " ／ 基準線：黄色破線、垂線：緑=auto・赤=manual",
     st ? ("膜厚 平均 " + st.mean.toFixed(2) + " µm ± SD " + st.sd.toFixed(2) + " µm（最小 " + st.min.toFixed(2) + " ／ 最大 " + st.max.toFixed(2) + "、垂線 " + st.n + " 本）") : "膜厚：未測定",
-    "検出方法：垂線に沿った輝度プロファイルを平滑化し、手前から最初に最大勾配×閾値を超えた点を外側境界とする（AI不使用）"
+    "検出方法：" + detectModeLabel() + "（輝度プロファイルを平滑化して判定、AI不使用）"
   ];
   lines.forEach(function(ln, idx){
     octx.font = idx === 0 ? "bold 21px sans-serif" : "19px sans-serif";
@@ -1048,10 +1328,11 @@ function resizeCanvas(){
 function fitView(){
   if (!S.grayW) return;
   var r = wrap.getBoundingClientRect();
-  var s = Math.min(r.width / S.grayW, r.height / S.grayH) * 0.98;
+  var fullH = S.imgH || S.grayH;
+  var s = Math.min(r.width / S.grayW, r.height / fullH) * 0.98;
   S.view.scale = s;
   S.view.ox = (r.width - S.grayW * s) / 2;
-  S.view.oy = (r.height - S.grayH * s) / 2;
+  S.view.oy = (r.height - fullH * s) / 2;
   draw();
 }
 function draw(){
@@ -1062,8 +1343,14 @@ function draw(){
   if (!S.grayCanvas) return;
   ctx.imageSmoothingEnabled = S.view.scale < 1.2;
   ctx.setTransform(dpr * S.view.scale, 0, 0, dpr * S.view.scale, dpr * S.view.ox, dpr * S.view.oy);
-  ctx.drawImage(S.grayCanvas, 0, 0);
-  var lw = 1.6 / S.view.scale, pr = 4 / S.view.scale;
+  // 情報帯（スケールバーを含む黒帯）ごと表示し、検出位置を目視確認できるようにする
+  ctx.drawImage(S.fullCanvas || S.grayCanvas, 0, 0);
+  if (S.barBBox){
+    var bb = S.barBBox;
+    ctx.strokeStyle = "#00e5ff"; ctx.lineWidth = 2 / S.view.scale;
+    ctx.strokeRect(bb.x - 3, bb.y - 3, bb.w + 6, bb.h + 6);
+  }
+  var lw = 1.6 / S.view.scale, pr = 3 / S.view.scale;
   // 基準線ポリライン（編集中）
   if (S.phase === "baseline"){
     var editPts = S.shape === "plate" ? S.baseline : S.clickPoints;
@@ -1116,10 +1403,10 @@ function draw(){
         var p = entry[0], k = entry[1];
         var isSel = S.selected && S.selected.i === i && S.selected.k === k;
         ctx.beginPath();
-        ctx.arc(p[0], p[1], isSel ? pr * 1.5 : pr, 0, Math.PI * 2);
+        ctx.arc(p[0], p[1], isSel ? 4.5 / S.view.scale : 1.6 / S.view.scale, 0, Math.PI * 2);
         ctx.fillStyle = isSel ? "#facc15" : col;
         ctx.fill();
-        ctx.lineWidth = 1 / S.view.scale; ctx.strokeStyle = "#111"; ctx.stroke();
+        if (isSel){ ctx.lineWidth = 1 / S.view.scale; ctx.strokeStyle = "#111"; ctx.stroke(); }
       });
       // 探索範囲のガイド（選択中の垂線のみ薄く表示）
       if (S.selected && S.selected.i === i){
@@ -1158,26 +1445,92 @@ function selectablePoints(){
   }
   return res;
 }
+function findNearestPoint(p, maxScreenPx){
+  var cands = selectablePoints();
+  var best = null, bestD = Infinity;
+  cands.forEach(function(c){
+    var dx = c.p[0]-p[0], dy = c.p[1]-p[1];
+    var d = Math.sqrt(dx*dx + dy*dy);
+    if (d < bestD){ bestD = d; best = c; }
+  });
+  var maxImg = maxScreenPx / S.view.scale;
+  return (best && bestD <= maxImg) ? { sel: { i: best.i, k: best.k }, dist: bestD } : null;
+}
+function pointPos(i, k){
+  if (k === -1) return S.basePoints[i].slice();
+  var d = S.boundaries[i][k];
+  return [S.basePoints[i][0] + S.normals[i][0]*d, S.basePoints[i][1] + S.normals[i][1]*d];
+}
+function movePointTo(i, k, target){
+  if (k === -1){
+    S.basePoints[i] = [target[0], target[1]];
+  } else {
+    var v = [target[0]-S.basePoints[i][0], target[1]-S.basePoints[i][1]];
+    var nd = v[0]*S.normals[i][0] + v[1]*S.normals[i][1];
+    var lo = k > 0 ? S.boundaries[i][k-1] : 0.0;
+    var hi = (k + 1 < S.boundaries[i].length) ? S.boundaries[i][k+1] : S.searchLenPx;
+    S.boundaries[i][k] = Math.min(Math.max(nd, lo), hi);
+  }
+  S.methods[i] = "manual";
+}
 canvas.addEventListener("mousedown", function(ev){
   if (!S.grayCanvas) return;
   if (ev.button === 1 || S.spaceDown){
     S.panning = true; S.panStart = { x: ev.clientX, y: ev.clientY, ox: S.view.ox, oy: S.view.oy };
+    canvas.style.cursor = "grabbing";
     ev.preventDefault(); return;
+  }
+  if (ev.button !== 0) return;
+  S.dragMoved = false;
+  if (S.phase === "correct"){
+    var p = toImageCoords(ev);
+    var hit = findNearestPoint(p, 14);
+    if (hit){
+      S.dragging = { i: hit.sel.i, k: hit.sel.k };
+      S.selected = { i: hit.sel.i, k: hit.sel.k };
+      canvas.style.cursor = "move";
+      draw(); updateResults();
+      ev.preventDefault();
+    } else {
+      // 点の無い場所はドラッグで画面移動（パン）
+      S.panning = true; S.panStart = { x: ev.clientX, y: ev.clientY, ox: S.view.ox, oy: S.view.oy };
+      canvas.style.cursor = "grabbing";
+    }
   }
 });
 canvas.addEventListener("mousemove", function(ev){
   if (!S.grayCanvas) return;
+  if (S.dragging){
+    var dp = toImageCoords(ev);
+    movePointTo(S.dragging.i, S.dragging.k, dp);
+    S.dragMoved = true;
+    draw(); return;
+  }
   if (S.panning && S.panStart){
     S.view.ox = S.panStart.ox + (ev.clientX - S.panStart.x);
     S.view.oy = S.panStart.oy + (ev.clientY - S.panStart.y);
+    S.dragMoved = true;
     draw(); return;
   }
   var p = toImageCoords(ev);
+  if (S.phase === "correct"){
+    canvas.style.cursor = findNearestPoint(p, 14) ? "move" : "grab";
+  }
   $("coordLabel").textContent = "x " + p[0].toFixed(0) + " , y " + p[1].toFixed(0) + " px" + (S.umPerPx ? " ／ 基準線からの目安 " : "");
   $("coordLabel").textContent = "x " + p[0].toFixed(0) + " , y " + p[1].toFixed(0) + " px";
 });
-window.addEventListener("mouseup", function(){ S.panning = false; S.panStart = null; });
+window.addEventListener("mouseup", function(){
+  if (S.dragging){
+    S.dragging = null;
+    canvas.style.cursor = "crosshair";
+    updateResults(); draw(); renderImageListSafe();
+  }
+  if (S.panning){ S.panning = false; S.panStart = null; canvas.style.cursor = "crosshair"; }
+  // dragMoved は次の click で消費され、mousedown でリセットされる（タイマでは消さない）
+});
+function renderImageListSafe(){ snapshotCurrent(); renderImageList(); }
 canvas.addEventListener("click", function(ev){
+  if (S.dragMoved){ S.dragMoved = false; return; }
   if (!S.grayCanvas || S.panning) return;
   var p = toImageCoords(ev);
   if (p[0] < -50 || p[1] < -50 || p[0] > S.grayW + 50 || p[1] > S.grayH + 50) return;
@@ -1226,41 +1579,45 @@ function handleCorrectClick(clickPt, button){
       draw(); updateResults();
     }
   } else {
-    var i = S.selected.i, k = S.selected.k;
-    if (k === -1){
-      S.basePoints[i] = [clickPt[0], clickPt[1]]; // 足点は自由移動
-    } else {
-      var v = [clickPt[0]-S.basePoints[i][0], clickPt[1]-S.basePoints[i][1]];
-      var nd = v[0]*S.normals[i][0] + v[1]*S.normals[i][1];
-      var lo = k > 0 ? S.boundaries[i][k-1] : 0.0;
-      var hi = (k + 1 < S.boundaries[i].length) ? S.boundaries[i][k+1] : S.searchLenPx;
-      S.boundaries[i][k] = Math.min(Math.max(nd, lo), hi);
-    }
-    S.methods[i] = "manual";
+    // 選択中の点自身をクリックした場合は何もしない（ドラッグ開始と誤認しない）
+    var cur = pointPos(S.selected.i, S.selected.k);
+    var ddx = cur[0]-clickPt[0], ddy = cur[1]-clickPt[1];
+    if (Math.sqrt(ddx*ddx + ddy*ddy) * S.view.scale < 3) return;
+    movePointTo(S.selected.i, S.selected.k, clickPt);
     S.selected = null;
-    updateResults(); draw();
+    updateResults(); draw(); renderImageListSafe();
   }
 }
 canvas.addEventListener("wheel", function(ev){
   if (!S.grayCanvas) return;
   ev.preventDefault();
   var r = canvas.getBoundingClientRect();
-  // Python版 enable_scroll_zoom と同じ倍率 1.3 / カーソル中心
-  var factor = ev.deltaY < 0 ? 1.3 : 1 / 1.3;
+  // 段階ズーム：ホイール1ノッチ = 1.25倍（アニメーションなし、カーソル中心）
+  var factor = ev.deltaY < 0 ? 1.25 : 1 / 1.25;
   zoomAt(ev.clientX - r.left, ev.clientY - r.top, factor);
 }, { passive: false });
 $("zoomInBtn").addEventListener("click", function(){
-  var r = wrap.getBoundingClientRect(); zoomAt(r.width/2, r.height/2, 1.3);
+  var r = wrap.getBoundingClientRect(); zoomAt(r.width/2, r.height/2, 1.25);
 });
 $("zoomOutBtn").addEventListener("click", function(){
-  var r = wrap.getBoundingClientRect(); zoomAt(r.width/2, r.height/2, 1/1.3);
+  var r = wrap.getBoundingClientRect(); zoomAt(r.width/2, r.height/2, 1/1.25);
 });
 $("zoomFitBtn").addEventListener("click", fitView);
 
 /* ---------------- キーボード ---------------- */
 window.addEventListener("keydown", function(ev){
   if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT")) return;
-  if (ev.code === "Space"){ S.spaceDown = true; canvas.style.cursor = "grab"; }
+  if (ev.key && ev.key.indexOf("Arrow") === 0 && S.phase === "correct" && S.selected){
+    ev.preventDefault();
+    var step = ev.shiftKey ? 10 : 1;
+    var dx = ev.key === "ArrowLeft" ? -step : (ev.key === "ArrowRight" ? step : 0);
+    var dy = ev.key === "ArrowUp" ? -step : (ev.key === "ArrowDown" ? step : 0);
+    var pos = pointPos(S.selected.i, S.selected.k);
+    movePointTo(S.selected.i, S.selected.k, [pos[0] + dx, pos[1] + dy]);
+    updateResults(); draw();
+    return;
+  }
+  if (ev.code === "Space"){ S.spaceDown = true; canvas.style.cursor = "grab"; ev.preventDefault(); }
   if (ev.key === "Enter" && S.phase === "baseline") confirmBaseline();
   else if ((ev.key === "u" || ev.key === "U") && S.phase === "baseline" && (S.baseline.length || S.clickPoints.length)){
     if (S.shape === "plate") S.baseline.pop(); else S.clickPoints.pop();
@@ -1275,7 +1632,8 @@ window.addEventListener("keyup", function(ev){
 
 /* ---------------- ファイル入力 / DnD ---------------- */
 $("fileInput").addEventListener("change", function(ev){
-  if (ev.target.files && ev.target.files[0]) loadFile(ev.target.files[0]);
+  if (ev.target.files && ev.target.files.length) loadFiles(ev.target.files);
+  ev.target.value = "";
 });
 ["dragenter", "dragover"].forEach(function(t){
   wrap.addEventListener(t, function(ev){ ev.preventDefault(); $("emptyState").classList.add("drag"); });
@@ -1284,8 +1642,8 @@ $("fileInput").addEventListener("change", function(ev){
   wrap.addEventListener(t, function(ev){ ev.preventDefault(); $("emptyState").classList.remove("drag"); });
 });
 wrap.addEventListener("drop", function(ev){
-  var f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
-  if (f) loadFile(f);
+  var fs = ev.dataTransfer && ev.dataTransfer.files;
+  if (fs && fs.length) loadFiles(fs);
 });
 
 /* ---------------- 初期化 ---------------- */
