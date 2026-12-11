@@ -152,6 +152,25 @@
   kbd{background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;font-family:ui-monospace,Menlo,monospace}
   .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2);margin-top:8px}
   .legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:4px}
+  /* ---- v1.3.0: アコーディオン／結果バー／ヒストグラム ---- */
+  .acc-head{display:flex;align-items:center;gap:7px;width:100%;background:none;border:none;padding:0;margin:0 0 10px;font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--ink);text-align:left;cursor:pointer;font-family:inherit}
+  .acc-head::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--accent);flex:none}
+  .acc-head .chev{margin-left:auto;color:var(--ink3);font-size:12px;transition:transform .15s;flex:none}
+  .card.closed .acc-head{margin-bottom:0}
+  .card.closed .acc-head .chev{transform:rotate(-90deg)}
+  .card.closed .acc-body{display:none}
+  .resultbar{position:sticky;top:8px;z-index:5;background:var(--panel);border:1.5px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow);padding:9px 12px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+  .resultbar[hidden]{display:none}
+  .rb-stats{flex:1;min-width:180px;font-size:12.5px;color:var(--ink2)}
+  .rb-stats .rb-main{font-size:14px;color:var(--ink)}
+  .rb-stats b{font-size:16px}
+  .rb-btns{display:flex;gap:6px}
+  .mini-toggle{background:none;border:none;color:var(--accent);font-size:12px;font-weight:700;padding:2px 0;min-height:24px;cursor:pointer;font-family:inherit}
+  .mini-det{margin-top:2px}
+  .mini-det summary{font-size:11px;color:var(--accent);cursor:pointer;font-weight:600}
+  .mini-det span{font-size:11px;color:var(--ink2)}
+  .warn-note{font-size:11.5px;color:var(--amber);margin:6px 0 0}
+  .subh{font-size:12.5px;font-weight:800;margin:12px 0 6px}
   footer{padding:4px 16px 18px;font-size:11.5px;color:var(--ink3);max-width:1560px;margin:0 auto;width:100%}
 </style>
 </head>
@@ -159,7 +178,7 @@
 <div class="layout">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.2.3 ・ 2026-12-12</span>
+    <span class="ver" id="verBadge">v1.3.0 ・ 2026-12-12</span>
     <div class="filebox">
       <label class="file-label">📂 画像を開く（複数可）<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -195,7 +214,7 @@
           <div class="big">ここにSEM断面画像をドロップ</div>
           <p>読み込むと、下部の黒帯（情報帯）からスケールバーを自動検出し、µm換算を行います。そのあと基準線をクリックで指定します。</p>
         </div>
-        <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 点をドラッグ：点の移動 ／ 選択中は矢印キーで微調整</div>
+        <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 点をドラッグ：点の移動 ／ 選択中は矢印キーで微調整 ／ 右クリック：断続皮膜の区間追加</div>
         <div class="scale-chip-wrap" id="scaleChipWrap" hidden>
           <button type="button" class="scale-chip" id="scaleChip" aria-expanded="false" title="クリックでスケールバーの拡大図を表示／非表示"><span class="dot" aria-hidden="true"></span><span id="scaleChipText">スケールバー —</span><span class="chev" aria-hidden="true">詳細 ▾</span></button>
           <div class="scale-popup" id="scalePopup" hidden>
@@ -217,13 +236,20 @@
     </section>
 
     <aside class="side">
-      <div class="card" id="imageListCard" hidden>
-        <h2>読み込み画像（クリックで切替）</h2>
+      <div class="resultbar" id="resultBar" hidden>
+        <div class="rb-stats"><span class="rb-main">平均 <b id="rbMean">—</b> µm ± SD <b id="rbSd">—</b></span><br><span id="rbSub">—</span></div>
+        <div class="rb-btns"><button class="tbtn primary" id="csvBtnTop">CSV保存</button><button class="tbtn" id="pngBtnTop">注釈PNG</button></div>
+      </div>
+      <div class="card acc closed" id="imageListCard" hidden>
+        <button type="button" class="acc-head">読み込み画像（クリックで切替）<span class="chev" aria-hidden="true">▾</span></button>
+        <div class="acc-body">
         <div class="imglist" id="imageList"></div>
         <div class="field" style="margin-top:10px;margin-bottom:0"><label for="labelInput">この画像のラベル（試料名など）</label><input type="text" id="labelInput" placeholder="例：261124_02 BE x500"><div class="hint">ラベルはCSV末尾列と注釈画像に記録されます。測定状態は画像ごとに保持されます。</div></div>
+        </div>
       </div>
-      <div class="card" id="shapeCard">
-        <h2>試料形状（最初に選択）</h2>
+      <div class="card acc closed" id="shapeCard">
+        <button type="button" class="acc-head">試料形状（最初に選択）<span class="chev" aria-hidden="true">▾</span></button>
+        <div class="acc-body">
         <div class="seg" role="radiogroup" aria-label="試料形状">
           <label><input type="radio" name="shape" value="plate" checked>板状<small>基準線＝直線（2点）</small></label>
           <label><input type="radio" name="shape" value="pipe">パイプ状<small>基準線＝円弧</small></label>
@@ -231,13 +257,16 @@
         </div>
         <div id="pipeFields" hidden style="margin-top:10px">
           <div class="field"><label for="pipeDiaInput">パイプ外径（mm）</label><input type="number" id="pipeDiaInput" min="0" step="any" placeholder="例：10"><div class="hint">スケール確定後、基準円の半径（px）を自動計算します。空欄の場合は自由ポリラインにフォールバックします。</div></div>
-          <dl class="kv"><dt>基準円の半径</dt><dd class="mono" id="kvRadius">—</dd><dt>円弧フィット</dt><dd id="kvArcFit">未実施</dd></dl>
+          <dl class="kv"><dt>基準円の半径</dt><dd><span class="mono" id="kvRadius">—</span><details class="mini-det"><summary>計算の詳細</summary><span class="mono" id="kvRadiusDetail">—</span></details></dd><dt>円弧フィット</dt><dd id="kvArcFit">未実施</dd></dl>
         </div>
         <p class="hint" style="font-size:11px;color:var(--ink3);margin:8px 0 0" id="shapeHint">板状：母材端面の両端を2点クリックすると直線として自動確定します。</p>
-        <div class="step2help" id="step2Help"></div>
+        <button type="button" class="mini-toggle" id="step2HelpToggle" aria-expanded="false">ステップ2のやり方を表示 ▾</button>
+        <div class="step2help" id="step2Help" hidden></div>
+        </div>
       </div>
-      <div class="card" id="scaleCard">
-        <h2>スケール換算</h2>
+      <div class="card acc" id="scaleCard">
+        <button type="button" class="acc-head">スケール換算<span class="chev" aria-hidden="true">▾</span></button>
+        <div class="acc-body">
         <div id="scaleAlert"></div>
         <dl class="kv">
           <dt>倍率（ファイル名から）</dt><dd class="mono" id="kvMag">—</dd>
@@ -251,23 +280,37 @@
           <div class="field" style="margin:0"><label for="barUmInput">スケールバーの実長（µm）</label><input type="number" id="barUmInput" min="0" step="any" placeholder="例：100"><div class="hint">画像下部の表示値</div></div>
         </div>
         <button class="btn" id="applyScaleBtn" disabled style="margin-top:10px">スケールを適用</button>
+        </div>
       </div>
 
-      <div class="card">
-        <h2>測定パラメータ</h2>
+      <div class="card acc closed" id="paramsCard">
+        <button type="button" class="acc-head">測定パラメータ（検出前に確認）<span class="chev" aria-hidden="true">▾</span></button>
+        <div class="acc-body">
+        <div class="field"><label>測定モード</label>
+          <div class="seg" role="radiogroup" aria-label="測定モード">
+            <label><input type="radio" name="mode" value="normal" checked>通常測定<small>垂線間隔 45px</small></label>
+            <label><input type="radio" name="mode" value="freq">膜厚頻度分布<small>垂線間隔 5px（密）</small></label>
+          </div>
+          <div class="hint">基準線の確定後、皮膜側をクリックする前にここでモードを選んでください。モードで垂線間隔のプリセットが切り替わります（間隔は下で自由に変更できます）。頻度分布モードでは、結果に膜厚ヒストグラムが表示されます。</div>
+        </div>
         <div class="row2">
-          <div class="field" style="grid-column:1/-1"><label for="detectModeSelect">初期検出の方式</label><select id="detectModeSelect"><option value="substrate" selected>母材側から検出（推奨）：探索範囲の遠端＝母材から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を境界にする</option><option value="baseline">従来方式：基準線側から最初に閾値を超えた点</option></select><div class="hint">厚い皮膜で基準線近くの変化が弱い場合は「母材側から」が有効です。切り替えたら「パラメータで再検出」を押してください。方式はCSV・注釈画像に記録されます。</div></div>
-          <div class="field"><label for="spacingInput">垂線の間隔（px）</label><input type="number" id="spacingInput" value="45" min="5" step="1"></div>
+          <div class="field" style="grid-column:1/-1"><label for="detectModeSelect">初期検出の方式</label><select id="detectModeSelect"><option value="substrate" selected>母材側から検出（推奨）：探索範囲の遠端＝母材から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を境界にする</option><option value="baseline">従来方式：基準線側から最初に閾値を超えた点</option></select><div class="hint">厚い皮膜で基準線近くの変化が弱い場合は「母材側から」が有効です。方式はCSV・注釈画像に記録されます。</div></div>
+          <div class="field"><label for="spacingInput">垂線の間隔（px）</label><input type="number" id="spacingInput" value="45" min="1" step="1"></div>
+          <div class="field"><label for="spacingUmInput">垂線の間隔（µm）</label><input type="number" id="spacingUmInput" min="0" step="any" placeholder="スケール確定後に連動"></div>
           <div class="field"><label for="searchInput">最大探索長（µm）</label><input type="number" id="searchInput" value="50" min="1" step="1"></div>
           <div class="field"><label for="smoothInput">平滑化窓（px）</label><input type="number" id="smoothInput" value="5" min="1" step="2"></div>
           <div class="field"><label for="ratioInput">境界の閾値（最大勾配比）</label><input type="number" id="ratioInput" value="0.4" min="0.05" max="1" step="0.05"></div>
         </div>
-        <p class="hint" style="font-size:11px;color:var(--ink3);margin:2px 0 0">手順4で変更した場合は、下のボタンで自動検出をやり直せます（手動修正はリセットされます）。</p>
-        <button class="btn" id="redetectBtn" disabled style="margin-top:8px">パラメータで再検出</button>
+        <p class="hint" style="font-size:11.5px;color:var(--ink2);margin:2px 0 0" id="spacingInfo">基準線を確定すると、生成される垂線の本数の目安がここに表示されます。</p>
+        <div class="alert warn" id="spacingWarn" hidden style="margin:8px 0 0"><b>垂線が非常に多くなります</b><span id="spacingWarnText"></span></div>
+        <p class="warn-note">※「このパラメータで再検出」を押すと、手動で修正した点はすべて自動検出に戻ります（手動修正はリセットされます）。</p>
+        <button class="btn" id="redetectBtn" disabled style="margin-top:8px">このパラメータで再検出</button>
+        </div>
       </div>
 
-      <div class="card" id="resultCard" hidden>
-        <h2>測定結果</h2>
+      <div class="card acc closed" id="resultCard" hidden>
+        <button type="button" class="acc-head">測定結果（詳細）<span class="chev" aria-hidden="true">▾</span></button>
+        <div class="acc-body">
         <div class="stats">
           <div class="stat"><div class="k">平均膜厚</div><div class="v"><span id="stMean">—</span> <small>µm</small></div></div>
           <div class="stat"><div class="k">標準偏差</div><div class="v"><span id="stSd">—</span> <small>µm</small></div></div>
@@ -275,6 +318,15 @@
           <div class="stat"><div class="k">最大</div><div class="v"><span id="stMax">—</span> <small>µm</small></div></div>
         </div>
         <p style="font-size:12px;color:var(--ink2);margin:9px 0" id="stMeta"></p>
+        <div id="histWrap" hidden>
+          <h3 class="subh">膜厚の頻度分布（ヒストグラム）</h3>
+          <canvas id="histCanvas" style="width:100%;height:180px;display:block"></canvas>
+          <div class="row2" style="margin-top:6px">
+            <div class="field" style="margin:0"><label for="binWidthInput">ビン幅（µm）</label><input type="number" id="binWidthInput" value="2" min="0.1" step="any"></div>
+            <div class="field" style="margin:0"><label for="histUnitSelect">縦軸</label><select id="histUnitSelect"><option value="count">頻度（本数）</option><option value="percent">割合（%）</option></select></div>
+          </div>
+          <button class="btn" id="freqCsvBtn" style="margin-top:8px">頻度分布CSVを保存</button>
+        </div>
         <div class="tablewrap"><table>
           <thead><tr><th>#</th><th>膜厚 (µm)</th><th>膜厚 (px)</th><th>区間数</th><th>方法</th></tr></thead>
           <tbody id="resultBody"></tbody>
@@ -290,10 +342,12 @@
         <p style="font-size:12px;color:var(--ink2);margin:0 0 8px" id="dirInfo">保存先フォルダ：未選択です。この状態で保存すると、ブラウザのダウンロードフォルダに保存されます。</p>
         <button class="btn" id="pickDirBtn">保存先フォルダを選ぶ（ローカル／NAS）</button>
         <p class="hint" style="font-size:11px;color:var(--ink3);margin:6px 0 0" id="dirHint">Chrome／Edgeではフォルダを選んで直接書き込めます。NASはマウントしたフォルダを選んでください（必須ではありません）。</p>
+        </div>
       </div>
 
-      <div class="card howto">
-        <h2>操作のしかた</h2>
+      <div class="card acc closed howto">
+        <button type="button" class="acc-head">操作のしかた<span class="chev" aria-hidden="true">▾</span></button>
+        <div class="acc-body">
         <ul>
           <li><b>最初に：</b>右の「試料形状」で板状／パイプ状／自由を選んでください。パイプ状は外径（mm）を入力すると半径を自動計算します。</li>
           <li><b>手順2（板状）：</b>端面を2点クリックすると直線として自動確定。<b>（パイプ状）：</b>端面に沿って3点以上（2点でも可）クリックし <kbd>Enter</kbd> で円弧フィット。<b>（自由）：</b>クリックで点を追加し <kbd>Enter</kbd> で確定。<kbd>U</kbd>で1点戻せます。</li>
@@ -304,10 +358,11 @@
           <li><kbd>Esc</kbd>で選択解除。<b>トラックパッド：</b>二本指スクロールは画面移動（パン）で、拡大縮小はしません。ピンチ操作（または <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイール）だけが段階ズーム（1.25倍刻み、アニメーションなし）です。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を押して「スクロール：ズーム」に切り替えてください。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも画面を移動できます。</li>
           <li><b>スケールバー確認：</b>画面右上の小さなチップ（例「スケールバー 53px = 10µm」）が常時表示です。チップをクリックしたときだけ情報帯の拡大図（検出枠つき）が小さく表示され、×ボタンや再クリックで閉じられます。チップ自体はツールバーの「スケール表示」ボタンで表示／非表示を切り替えられます。</li>
         </ul>
+        </div>
       </div>
     </aside>
   </div>
-  <footer>検出方式は2通りから選べます。既定の「母材側から検出」は、垂線プロファイルを母材側（探索範囲の遠端）から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を持続条件つきで境界とします。従来方式（基準線側から最初に「最大勾配 × 閾値」を超えた点）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.2.3（2026-12-12）</span> はCSV末尾列と注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。</footer>
+  <footer>検出方式は2通りから選べます。既定の「母材側から検出」は、垂線プロファイルを母材側（探索範囲の遠端）から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を持続条件つきで境界とします。従来方式（基準線側から最初に「最大勾配 × 閾値」を超えた点）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.2.3（2026-12-12）</span> はCSV末尾列と注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。</footer>
 </div>
 
 <script>
@@ -316,7 +371,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.2.3";
+var APP_VERSION = "v1.3.0";
 var APP_VERSION_DATE = "2026-12-12";
 
 var S = {
@@ -344,6 +399,8 @@ var S = {
   selected: null,      // {i,k}
   label: "",
   detectMode: "substrate",
+  mode: "normal",      // normal | freq（膜厚頻度分布）
+  paramSpacingPx: 45, paramSearchUm: 50,
   dragging: null,      // {i,k,moved}
   dragMoved: false,
   images: [],          // 複数画像の状態保持
@@ -730,7 +787,7 @@ function loadFiles(files){
   });
 }
 /* ---- 複数画像の状態保持 ---- */
-var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","shape","pipeDiaMm","pipeRadiusPx","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","searchLenPx","selected","label","detectMode"];
+var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","shape","pipeDiaMm","pipeRadiusPx","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","searchLenPx","selected","label","detectMode","mode","paramSpacingPx","paramSearchUm"];
 function deepCopyMeasure(o){
   return {
     baseline: (o.baseline||[]).map(function(pt){ return pt.slice(); }),
@@ -756,6 +813,8 @@ function snapshotCurrent(){
   e.shapeRadio = S.shape;
   e.pipeDiaInput = $("pipeDiaInput").value;
   e.barPxInput = $("barPxInput").value; e.barUmInput = $("barUmInput").value;
+  e.spacingInput = $("spacingInput").value; e.searchInput = $("searchInput").value;
+  e.smoothInput = $("smoothInput").value; e.ratioInput = $("ratioInput").value;
 }
 function restoreEntry(idx){
   var e = S.images[idx]; if (!e) return;
@@ -767,6 +826,11 @@ function restoreEntry(idx){
   $("pipeDiaInput").value = e.pipeDiaInput != null ? e.pipeDiaInput : (S.pipeDiaMm || "");
   $("barPxInput").value = e.barPxInput != null ? e.barPxInput : (S.barPx || "");
   $("barUmInput").value = e.barUmInput != null ? e.barUmInput : (S.barUm != null ? S.barUm : "");
+  if (e.spacingInput != null) $("spacingInput").value = e.spacingInput;
+  if (e.searchInput != null) $("searchInput").value = e.searchInput;
+  if (e.smoothInput != null) $("smoothInput").value = e.smoothInput;
+  if (e.ratioInput != null) $("ratioInput").value = e.ratioInput;
+  document.querySelectorAll('input[name="mode"]').forEach(function(r){ r.checked = (r.value === (S.mode || "normal")); });
   $("detectModeSelect").value = S.detectMode || "substrate";
   $("labelInput").value = S.label || "";
   $("fileName").textContent = S.fileName;
@@ -774,7 +838,9 @@ function restoreEntry(idx){
   $("zoomHint").hidden = false; $("coordLabel").hidden = false;
   $("restartBtn").disabled = false;
   $("resultCard").hidden = !(S.phase === "correct" && S.basePoints.length);
-  updateScaleUI(false); updateShapeUI(); updatePhaseUI();
+  $("resultBar").hidden = !(S.phase === "correct" && S.basePoints.length);
+  updateScaleUI(false); updateShapeUI();
+  updatePhaseUI._last = null; updatePhaseUI();
   if (S.phase === "correct" && S.basePoints.length) updateResults();
   renderImageList();
   // 画像切替時は常に表示領域いっぱいにフィットさせる（小さく中央表示のままにしない）
@@ -862,10 +928,13 @@ function processImage(img, name){
   S.baseline = []; S.clickPoints = []; S.sidePoint = null; S.basePoints = []; S.boundaries = []; S.methods = []; S.selected = null;
   S.label = S.stem;
   S.detectMode = $("detectModeSelect").value || "substrate";
+  var modeEl0 = document.querySelector('input[name="mode"]:checked');
+  if (modeEl0) S.mode = modeEl0.value;
   $("fileName").textContent = name;
   $("emptyState").style.display = "none";
   $("zoomHint").hidden = false; $("coordLabel").hidden = false;
   $("resultCard").hidden = true;
+  $("resultBar").hidden = true;
   $("restartBtn").disabled = false;
   S.images.push({ fileName: S.fileName });
   S.curIdx = S.images.length - 1;
@@ -893,7 +962,9 @@ function updateShapeUI(){
   $("pipeFields").hidden = !isPipe;
   var R = pipeRadiusPx();
   if (isPipe){
-    $("kvRadius").textContent = R ? (R.toFixed(1) + " px（外径 " + S.pipeDiaMm + " mm ÷ 2 ＝ " + (S.pipeDiaMm*500).toFixed(1) + " µm ÷ " + S.umPerPx.toFixed(4) + " µm/px）") : (S.scaleOk ? "外径が未入力です（自由ポリラインで測定します）" : "スケール確定後に自動計算します");
+    $("kvRadius").textContent = R ? (R.toFixed(1) + " px") : (S.scaleOk ? "外径が未入力です（自由ポリラインで測定します）" : "スケール確定後に自動計算します");
+    var rd = $("kvRadiusDetail");
+    if (rd) rd.textContent = R ? ("外径 " + S.pipeDiaMm + " mm ÷ 2 ＝ " + (S.pipeDiaMm*500).toFixed(1) + " µm ÷ " + S.umPerPx.toFixed(4) + " µm/px ＝ " + R.toFixed(1) + " px") : "—";
     $("shapeHint").textContent = R ? "パイプ状：母材端面に沿って3点以上（2点でも可）クリックし、Enterで半径固定の円弧をフィットします。" : "パイプ状：外径が未入力のため、従来の自由ポリライン方式で基準線を引きます。";
   } else if (S.shape === "plate"){
     $("shapeHint").textContent = "板状：母材端面の両端を2点クリックすると直線として自動確定します。";
@@ -982,6 +1053,8 @@ function updateScaleUI(fromLoad){
   }
   updateShapeUI();
   updateScaleOverlay();
+  syncSpacingUm();
+  updateSpacingInfo();
 }
 $("barPxInput").addEventListener("input", function(){ updateScaleUI(false); });
 $("barUmInput").addEventListener("input", function(){ updateScaleUI(false); });
@@ -1004,7 +1077,26 @@ function setSteps(activeIdx){
 }
 function setMsg(main, sub){ $("stageMsg").innerHTML = main + (sub ? "<span>" + sub + "</span>" : ""); }
 function baselineMinPoints(){ return S.shape === "plate" ? 2 : 2; }
+/* ---- 右パネルのアコーディオン：現在のステップに関係するセクションだけを開く ---- */
+function openAccOnly(cardId){
+  document.querySelectorAll(".card.acc").forEach(function(c){
+    c.classList.toggle("closed", c.id !== cardId);
+  });
+}
+document.querySelectorAll(".acc-head").forEach(function(h){
+  h.addEventListener("click", function(){
+    var card = h.parentElement;
+    var wasClosed = card.classList.contains("closed");
+    document.querySelectorAll(".card.acc").forEach(function(c){ c.classList.add("closed"); });
+    if (wasClosed) card.classList.remove("closed");
+  });
+});
 function updatePhaseUI(){
+  if (S.phase !== updatePhaseUI._last){
+    updatePhaseUI._last = S.phase;
+    var target = { none: "scaleCard", baseline: "shapeCard", side: "paramsCard", correct: "resultCard" }[S.phase];
+    if (target) openAccOnly(target);
+  }
   var ub = $("undoBtn"), cb = $("confirmBtn");
   ub.disabled = true; cb.disabled = true; cb.style.display = ""; ub.style.display = "";
   ub.textContent = "↩ 1点戻す (U)";
@@ -1031,20 +1123,22 @@ function updatePhaseUI(){
     ub.disabled = pts.length === 0;
   } else if (S.phase === "side"){
     setSteps(2);
-    setMsg("手順3：皮膜側を1点クリック", "皮膜がある側をクリックすると、垂線の向きが決まり境界が自動検出されます");
+    setMsg("手順3：皮膜側を1点クリック", "まず右の「測定パラメータ」で測定モード（通常測定／膜厚頻度分布）と垂線間隔を確認してください。そのあと皮膜がある側をクリックすると、垂線の向きが決まり境界が自動検出されます");
     cb.style.display = "none";
     ub.disabled = false; ub.textContent = "↩ 基準線に戻る";
   } else if (S.phase === "correct"){
     setSteps(3);
-    setMsg("手順4：検出結果の確認・修正", "点の近くをクリックで選択 → 正しい位置をクリックで移動。選択中に右クリックで境界点を追加（断続皮膜）");
+    setMsg("手順4：検出結果の確認・修正", "点の近くをクリックで選択 → 正しい位置をクリックで移動。皮膜が途中で途切れている（非連続な）場合は、点を選択した状態で垂線上の境界位置を右クリックすると区間を追加できます。膜厚は各区間の合計になります");
     ub.style.display = "none"; cb.style.display = "none";
   }
   $("redetectBtn").disabled = S.phase !== "correct";
+  updateSpacingInfo();
 }
 function startBaseline(){
   S.phase = "baseline"; S.baseline = []; S.clickPoints = []; S.arc = null; S.sidePoint = null; S.selected = null;
   S.basePoints = []; S.boundaries = []; S.methods = [];
   $("resultCard").hidden = true;
+  $("resultBar").hidden = true;
   updateShapeUI();
   updatePhaseUI(); draw();
 }
@@ -1090,12 +1184,17 @@ function confirmBaseline(){
 $("detectModeSelect").addEventListener("change", function(){ S.detectMode = this.value; });
 function params(){
   S.detectMode = $("detectModeSelect").value || "substrate";
-  return {
-    spacing: Math.max(5, parseFloat($("spacingInput").value) || 45),
+  var modeEl = document.querySelector('input[name="mode"]:checked');
+  if (modeEl) S.mode = modeEl.value;
+  var p = {
+    spacing: Math.max(1, parseFloat($("spacingInput").value) || 45),
     searchUm: Math.max(1, parseFloat($("searchInput").value) || 50),
     smooth: Math.max(1, Math.round(parseFloat($("smoothInput").value) || 5)),
     ratio: Math.min(1, Math.max(0.01, parseFloat($("ratioInput").value) || 0.4))
   };
+  S.paramSpacingPx = p.spacing;
+  S.paramSearchUm = p.searchUm;
+  return p;
 }
 function runDetection(){
   var p = params();
@@ -1126,6 +1225,145 @@ $("redetectBtn").addEventListener("click", function(){
   if (S.phase === "correct"){ runDetection(); draw(); }
 });
 
+/* ---------------- 測定モード／垂線間隔（px・µm連動） ---------------- */
+function syncSpacingUm(){
+  var el = $("spacingUmInput");
+  if (!el) return;
+  var px = parseFloat($("spacingInput").value);
+  if (S.umPerPx > 0 && px > 0){
+    el.value = Math.round(px * S.umPerPx * 1000) / 1000;
+    el.disabled = false;
+  } else {
+    el.value = "";
+    el.disabled = !(S.umPerPx > 0);
+  }
+}
+function updateSpacingInfo(){
+  var info = $("spacingInfo"), warn = $("spacingWarn");
+  if (!info || !warn) return;
+  var px = Math.max(1, parseFloat($("spacingInput").value) || 45);
+  var umTxt = S.umPerPx > 0 ? "（" + (px * S.umPerPx).toFixed(2) + " µm）" : "";
+  var len = (S.baseline && S.baseline.length > 1) ? polylineLength(S.baseline) : 0;
+  if (len > 0){
+    var n = Math.max(2, Math.round(len / px) + 1);
+    info.textContent = "垂線の間隔 " + px + " px" + umTxt + " ／ 基準線の長さ 約 " + len.toFixed(0) + " px → 垂線は約 " + n + " 本になります。";
+    if (n > 1000){
+      warn.hidden = false;
+      $("spacingWarnText").textContent = "約 " + n + " 本の垂線を生成します。描画は簡略表示になりますが、測定とCSV出力は可能です。処理に少し時間がかかる場合があります。";
+    } else warn.hidden = true;
+  } else {
+    info.textContent = "垂線の間隔 " + px + " px" + umTxt + "。基準線を確定すると、生成される垂線の本数の目安がここに表示されます。";
+    warn.hidden = true;
+  }
+}
+document.querySelectorAll('input[name="mode"]').forEach(function(r){
+  r.addEventListener("change", function(){
+    if (!r.checked) return;
+    S.mode = r.value;
+    $("spacingInput").value = (S.mode === "freq") ? 5 : 45;
+    syncSpacingUm();
+    updateSpacingInfo();
+    if (S.phase === "correct") drawHistogram();
+  });
+});
+$("spacingInput").addEventListener("input", function(){ syncSpacingUm(); updateSpacingInfo(); });
+$("spacingUmInput").addEventListener("input", function(){
+  if (S.umPerPx > 0){
+    var um = parseFloat(this.value);
+    if (um > 0) $("spacingInput").value = Math.round(um / S.umPerPx * 10) / 10;
+  }
+  updateSpacingInfo();
+});
+$("step2HelpToggle").addEventListener("click", function(){
+  var h = $("step2Help");
+  h.hidden = !h.hidden;
+  this.textContent = h.hidden ? "ステップ2のやり方を表示 ▾" : "ステップ2のやり方を隠す ▴";
+  this.setAttribute("aria-expanded", h.hidden ? "false" : "true");
+});
+$("csvBtnTop").addEventListener("click", function(){ $("csvBtn").click(); });
+$("pngBtnTop").addEventListener("click", function(){ $("pngBtn").click(); });
+
+/* ---------------- 膜厚ヒストグラム（頻度分布モード） ---------------- */
+function computeHistogram(){
+  var w = Math.max(0.1, parseFloat($("binWidthInput").value) || 2);
+  var ums = pointLengths().map(function(l){ return l.um; });
+  if (!ums.length) return null;
+  var mx = Math.max.apply(null, ums);
+  var nb = Math.max(1, Math.ceil((mx + 1e-9) / w));
+  var counts = [];
+  for (var i = 0; i < nb; i++) counts.push(0);
+  ums.forEach(function(u){
+    var idx = Math.min(nb - 1, Math.floor(u / w));
+    counts[idx]++;
+  });
+  return { w: w, counts: counts, n: ums.length };
+}
+function drawHistogram(){
+  var wrapEl = $("histWrap");
+  if (!wrapEl) return;
+  var show = S.mode === "freq" && S.phase === "correct" && S.basePoints.length > 0;
+  wrapEl.hidden = !show;
+  if (!show) return;
+  var h = computeHistogram();
+  if (!h) return;
+  var cv = $("histCanvas");
+  var dpr = window.devicePixelRatio || 1;
+  var W = cv.clientWidth || 300, H = 180;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  var c = cv.getContext("2d");
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, H);
+  var cs = getComputedStyle(document.documentElement);
+  var barCol = (cs.getPropertyValue("--accent").trim() || "#0e6b5e");
+  var axisCol = (cs.getPropertyValue("--line2").trim() || "#999999");
+  var txtCol = (cs.getPropertyValue("--ink2").trim() || "#666666");
+  var unit = $("histUnitSelect").value;
+  var vals = h.counts.map(function(cnt){ return unit === "percent" ? cnt / h.n * 100 : cnt; });
+  var vmax = Math.max.apply(null, vals);
+  if (!(vmax > 0)) vmax = 1;
+  var padL = 36, padR = 6, padT = 10, padB = 24;
+  var plotW = W - padL - padR, plotH = H - padT - padB;
+  var nb = h.counts.length;
+  var bw = plotW / nb;
+  c.font = "10px sans-serif";
+  // バー
+  for (var i = 0; i < nb; i++){
+    var bh = vals[i] / vmax * plotH;
+    c.fillStyle = barCol;
+    c.fillRect(padL + i * bw + 0.5, padT + plotH - bh, Math.max(1, bw - 1), bh);
+  }
+  // 軸
+  c.strokeStyle = axisCol; c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(padL, padT); c.lineTo(padL, padT + plotH); c.lineTo(padL + plotW, padT + plotH);
+  c.stroke();
+  c.fillStyle = txtCol;
+  c.textAlign = "right";
+  c.fillText(unit === "percent" ? vmax.toFixed(1) + "%" : String(Math.round(vmax)), padL - 3, padT + 8);
+  c.fillText("0", padL - 3, padT + plotH + 3);
+  c.textAlign = "center";
+  var stepLbl = Math.max(1, Math.ceil(nb / 6));
+  var dec = h.w < 1 ? 1 : 0;
+  for (var j = 0; j < nb; j += stepLbl){
+    c.fillText((j * h.w).toFixed(dec), padL + j * bw + bw / 2, padT + plotH + 14);
+  }
+  c.textAlign = "left";
+  c.fillText("膜厚 (µm)", padL, H - 2);
+  c.fillText(unit === "percent" ? "割合 (%)" : "頻度（本数）", 0, padT - 1);
+}
+$("binWidthInput").addEventListener("input", drawHistogram);
+$("histUnitSelect").addEventListener("change", drawHistogram);
+$("freqCsvBtn").addEventListener("click", function(){
+  var h = computeHistogram();
+  if (!h){ setSaveStatus("頻度分布を保存できる測定結果がありません。", true); return; }
+  var lines = ["bin_start_um,bin_end_um,count,percent"];
+  h.counts.forEach(function(cnt, i){
+    lines.push((i * h.w).toFixed(3) + "," + ((i + 1) * h.w).toFixed(3) + "," + cnt + "," + (cnt / h.n * 100).toFixed(2));
+  });
+  var blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+  saveBlob(blob, "histogram_" + S.stem + "_" + timestamp() + ".csv");
+});
+
 /* ---------------- 結果・統計 ---------------- */
 function pointLengths(){
   return S.boundaries.map(function(b){
@@ -1150,7 +1388,8 @@ function updateResults(){
   var multi = lens.filter(function(l){ return l.nSeg > 1; }).length;
   $("stMeta").textContent = "垂線 " + n + " 本" + (multi ? " ／ 複数区間（皮膜が途切れている）点：" + multi + " 件" : "") + " ／ 行をクリックすると画像でも選択できます";
   var tb = $("resultBody"); tb.innerHTML = "";
-  lens.forEach(function(l, i){
+  var MAXROWS = 400; // 頻度分布モードで垂線が非常に多い場合でも表の描画が重くならないよう上限を設ける
+  lens.slice(0, MAXROWS).forEach(function(l, i){
     var tr = document.createElement("tr");
     if (S.selected && S.selected.i === i) tr.className = "selrow";
     tr.innerHTML = "<td>" + i + "</td><td>" + l.um.toFixed(3) + "</td><td>" + l.px.toFixed(2) + "</td><td>" + l.nSeg + "</td><td><span class='tag " + S.methods[i] + "'>" + S.methods[i] + "</span></td>";
@@ -1159,7 +1398,17 @@ function updateResults(){
     });
     tb.appendChild(tr);
   });
+  if (lens.length > MAXROWS){
+    var ntr = document.createElement("tr");
+    ntr.innerHTML = "<td colspan='5' style='text-align:center;font-family:inherit'>… 残り " + (lens.length - MAXROWS) + " 行は省略しています（全 " + lens.length + " 本）。全データはCSVで保存できます。</td>";
+    tb.appendChild(ntr);
+  }
   $("resultCard").hidden = false;
+  $("resultBar").hidden = false;
+  $("rbMean").textContent = mean.toFixed(2);
+  $("rbSd").textContent = sd.toFixed(2);
+  $("rbSub").textContent = "最小 " + mn.toFixed(2) + " ／ 最大 " + mx.toFixed(2) + " µm ・ 垂線 " + n + " 本" + (S.mode === "freq" ? " ・ 膜厚頻度分布モード" : "");
+  drawHistogram();
   if (S.images.length){ snapshotCurrent(); renderImageList(); }
 }
 
@@ -1240,7 +1489,7 @@ function csvEscape(v){
   return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 }
 function csvHeader(){
-  return "point_index,base_x_px,base_y_px,length_px,length_um,n_segments,segments_px,method,scale_um_per_px,image_file,app_version,sample_shape,pipe_diameter_mm,detection_method,sample_label";
+  return "point_index,base_x_px,base_y_px,length_px,length_um,n_segments,segments_px,method,scale_um_per_px,image_file,app_version,sample_shape,pipe_diameter_mm,detection_method,sample_label,measure_mode,spacing_px,spacing_um,search_length_um";
 }
 function csvRowsFor(st){
   // st: S 互換オブジェクト（basePoints/boundaries/methods/umPerPx/fileName/shape/pipeDiaMm/detectMode/label）
@@ -1256,7 +1505,11 @@ function csvRowsFor(st){
       px.toFixed(2), (px * st.umPerPx).toFixed(3), pairs.length,
       segStr, st.methods[i], st.umPerPx.toFixed(5), csvEscape(st.fileName),
       APP_VERSION, st.shape, (st.shape === "pipe" && st.pipeDiaMm) ? st.pipeDiaMm : "",
-      (st.detectMode === "baseline" ? "baseline-side" : "substrate-side"), csvEscape(st.label || "")
+      (st.detectMode === "baseline" ? "baseline-side" : "substrate-side"), csvEscape(st.label || ""),
+      (st.mode === "freq" ? "frequency" : "normal"),
+      st.paramSpacingPx != null ? st.paramSpacingPx : "",
+      st.paramSpacingPx != null ? (st.paramSpacingPx * st.umPerPx).toFixed(3) : "",
+      st.paramSearchUm != null ? st.paramSearchUm : ""
     ].join(","));
   }
   return rows;
@@ -1314,7 +1567,7 @@ function drawAnnotationTo(c, scaleToImage){
 }
 $("pngBtn").addEventListener("click", function(){
   var st = statsSummary();
-  var panelH = 196;
+  var panelH = 224;
   var oc = document.createElement("canvas");
   oc.width = S.imgW; oc.height = S.imgH + panelH;
   var octx = oc.getContext("2d");
@@ -1349,6 +1602,7 @@ $("pngBtn").addEventListener("click", function(){
     scaleText,
     "試料形状：" + shapeLabel() + (S.shape === "pipe" ? (" ／ パイプ外径 " + (S.pipeDiaMm ? S.pipeDiaMm + " mm" : "未入力") + (S.arc ? (" ／ 基準円 半径 " + S.arc.r.toFixed(1) + " px・中心 (" + S.arc.cx.toFixed(1) + ", " + S.arc.cy.toFixed(1) + ")・残差RMS " + S.arc.rms.toFixed(2) + " px（半径固定の最小二乗フィット）") : "")) : "") + " ／ 基準線：黄色破線、垂線：緑=auto・赤=manual",
     st ? ("膜厚 平均 " + st.mean.toFixed(2) + " µm ± SD " + st.sd.toFixed(2) + " µm（最小 " + st.min.toFixed(2) + " ／ 最大 " + st.max.toFixed(2) + "、垂線 " + st.n + " 本）") : "膜厚：未測定",
+    "測定モード：" + (S.mode === "freq" ? "膜厚頻度分布" : "通常測定") + " ／ 垂線間隔 " + (S.paramSpacingPx != null ? S.paramSpacingPx : "—") + " px（" + (S.paramSpacingPx != null ? (S.paramSpacingPx * S.umPerPx).toFixed(2) : "—") + " µm） ／ 最大探索長 " + (S.paramSearchUm != null ? S.paramSearchUm : "—") + " µm",
     "検出方法：" + detectModeLabel() + "（輝度プロファイルを平滑化して判定、AI不使用）"
   ];
   lines.forEach(function(ln, idx){
@@ -1442,7 +1696,8 @@ function draw(){
   }
   if (S.phase === "correct"){
     drawAnnotationTo(ctx, false);
-    // 点マーカー
+    // 点マーカー（垂線が多い場合は簡略表示：300本超で小矩形、1000本超では選択中以外を省略）
+    var manyPts = S.basePoints.length > 300, hugePts = S.basePoints.length > 1000;
     for (var i = 0; i < S.basePoints.length; i++){
       var col = S.methods[i] === "auto" ? "#22c55e" : "#ef4444";
       var pts = [[S.basePoints[i], -1]];
@@ -1452,8 +1707,14 @@ function draw(){
       pts.forEach(function(entry){
         var p = entry[0], k = entry[1];
         var isSel = S.selected && S.selected.i === i && S.selected.k === k;
+        if (hugePts && !isSel) return; // 1000本超：マーカーを省略し垂線のみ描画（描画・操作の破綻防止）
         ctx.beginPath();
-        ctx.arc(p[0], p[1], isSel ? 3.2 / S.view.scale : 1.6 / S.view.scale, 0, Math.PI * 2);
+        if (manyPts && !isSel){
+          var rr = 1.1 / S.view.scale;
+          ctx.rect(p[0] - rr, p[1] - rr, rr * 2, rr * 2);
+        } else {
+          ctx.arc(p[0], p[1], isSel ? 3.2 / S.view.scale : 1.6 / S.view.scale, 0, Math.PI * 2);
+        }
         ctx.fillStyle = isSel ? "#facc15" : col;
         ctx.fill();
         if (isSel){ ctx.lineWidth = 1 / S.view.scale; ctx.strokeStyle = "#111"; ctx.stroke(); }
