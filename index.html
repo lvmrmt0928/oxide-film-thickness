@@ -159,7 +159,7 @@
 <div class="layout">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.2.2 ・ 2026-12-12</span>
+    <span class="ver" id="verBadge">v1.2.3 ・ 2026-12-12</span>
     <div class="filebox">
       <label class="file-label">📂 画像を開く（複数可）<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -307,7 +307,7 @@
       </div>
     </aside>
   </div>
-  <footer>検出方式は2通りから選べます。既定の「母材側から検出」は、垂線プロファイルを母材側（探索範囲の遠端）から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を持続条件つきで境界とします。従来方式（基準線側から最初に「最大勾配 × 閾値」を超えた点）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.2.2（2026-12-12）</span> はCSV末尾列と注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。</footer>
+  <footer>検出方式は2通りから選べます。既定の「母材側から検出」は、垂線プロファイルを母材側（探索範囲の遠端）から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を持続条件つきで境界とします。従来方式（基準線側から最初に「最大勾配 × 閾値」を超えた点）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.2.3（2026-12-12）</span> はCSV末尾列と注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。</footer>
 </div>
 
 <script>
@@ -316,7 +316,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.2.2";
+var APP_VERSION = "v1.2.3";
 var APP_VERSION_DATE = "2026-12-12";
 
 var S = {
@@ -1453,7 +1453,7 @@ function draw(){
         var p = entry[0], k = entry[1];
         var isSel = S.selected && S.selected.i === i && S.selected.k === k;
         ctx.beginPath();
-        ctx.arc(p[0], p[1], isSel ? 4.5 / S.view.scale : 1.6 / S.view.scale, 0, Math.PI * 2);
+        ctx.arc(p[0], p[1], isSel ? 3.2 / S.view.scale : 1.6 / S.view.scale, 0, Math.PI * 2);
         ctx.fillStyle = isSel ? "#facc15" : col;
         ctx.fill();
         if (isSel){ ctx.lineWidth = 1 / S.view.scale; ctx.strokeStyle = "#111"; ctx.stroke(); }
