@@ -206,7 +206,7 @@
 <div class="layout">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.5.1 ・ 2026-12-12</span>
+    <span class="ver" id="verBadge">v1.6.0 ・ 2026-12-12</span>
     <div class="filebox">
       <label class="file-label">📂 画像を開く（複数可）<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -224,7 +224,7 @@
   <div class="main">
     <section class="stage-card">
       <div class="stage-head">
-        <div class="msg" id="stageMsg">画像を読み込んでください<span>SEM断面の .jpg / .png に対応しています</span></div>
+        <div class="msg" id="stageMsg">画像をアップロードしてね（複数可）</div>
         <div class="toolbar">
           <button class="tbtn" id="zoomOutBtn" title="縮小">－</button>
           <button class="tbtn" id="zoomFitBtn">全体表示</button>
@@ -278,7 +278,7 @@
         </div>
       </div>
       <div class="card acc closed" id="shapeCard">
-        <button type="button" class="acc-head">試料形状（最初に選択）<span class="chev" aria-hidden="true">▾</span></button>
+        <button type="button" class="acc-head">試料形状（後から変更可）<span class="chev" aria-hidden="true">▾</span></button>
         <div class="acc-body">
         <div class="seg" role="radiogroup" aria-label="試料形状">
           <label><input type="radio" name="shape" value="plate" checked>板状<small>基準線＝直線（2点）</small></label>
@@ -290,6 +290,8 @@
           <dl class="kv"><dt>基準円の半径</dt><dd><span class="mono" id="kvRadius">—</span><details class="mini-det"><summary>計算の詳細</summary><span class="mono" id="kvRadiusDetail">—</span></details></dd><dt>円弧フィット</dt><dd id="kvArcFit">未実施</dd></dl>
         </div>
         <p class="hint" style="font-size:11px;color:var(--ink3);margin:8px 0 0" id="shapeHint">板状：母材端面の両端を2点クリックすると直線として自動確定します。</p>
+        <p class="hint" style="font-size:11px;color:var(--ink3);margin:6px 0 0">試料形状とパイプ外径だけをこのブラウザに保存し（localStorage）、次の画像・次回起動でも使います。保存されるのはこの設定のみで、測定データは保存されません。画像を読み込むたびに、形状の確認画面が出ます。</p>
+        <div class="alert warn" id="shapeStaleBox" hidden style="margin:10px 0 0"><b>形状／外径の変更が未反映です</b><span id="shapeStaleText"></span><button type="button" class="btn" id="shapeRefitBtn" style="margin-top:8px">再フィットする</button></div>
         <button type="button" class="mini-toggle" id="step2HelpToggle" aria-expanded="false">ステップ2のやり方を表示 ▾</button>
         <div class="step2help" id="step2Help" hidden></div>
         </div>
@@ -374,7 +376,7 @@
         <button type="button" class="acc-head">操作のしかた<span class="chev" aria-hidden="true">▾</span></button>
         <div class="acc-body">
         <ul>
-          <li><b>最初に：</b>右の「試料形状」で板状／パイプ状／自由を選んでください。パイプ状は外径（mm）を入力すると半径を自動計算します。</li>
+          <li><b>試料形状：</b>画像を読み込むと形状の確認画面が出ます（前回の形状と外径が初期値です）。形状とパイプ外径は右パネルでもいつでも変更でき、このブラウザに保存されます（保存されるのはこの設定のみです）。基準線の確定後に外径を変えた場合は、右パネルに「再フィット」ボタンが出ます（再検出すると手動修正はリセットされます）。</li>
           <li><b>手順2（板状）：</b>端面を2点クリックすると直線として自動確定。<b>（パイプ状）：</b>端面に沿って3点以上（2点でも可）クリックし <kbd>Enter</kbd> で円弧フィット。<b>（自由）：</b>クリックで点を追加し <kbd>Enter</kbd> で確定。<kbd>U</kbd>で1点戻せます。</li>
           <li><b>手順3：</b>皮膜がある側を1点クリックすると、垂線と境界が自動検出されます。</li>
           <li><b>手順4：</b>境界点を直接<b>ドラッグ＆ドロップ</b>で移動できます。移動はその点の<b>垂線方向だけ</b>に拘束され、マウスを横に動かしても点は垂線から外れません。クリックで選択（黄色）→ 別の場所をクリック、でも移動できます（クリック位置は垂線へ射影されます）。選択中は<b>矢印キー</b>で垂線方向の距離を調整できます（上／右で＋1px、下／左で−1px、<kbd>Shift</kbd>＋矢印で10px）。</li>
@@ -388,7 +390,24 @@
       </div>
     </aside>
   </div>
-  <footer>検出方式は3通りから選べます。既定の「母材側から検出＋自動多区間」（v1.4.0、substrate-side-multi）は、垂線プロファイルを探索遠端の母材輝度を基準に皮膜／母材へ分類し（ヒステリシス付き閾値 Δ、戻りは Δ×0.55）、最小区間長より短い区間と最小ギャップ長より短いギャップを除去・吸収して、離散的な皮膜の島も複数区間として自動検出します。境界は勾配最大点で精密化します。あわせて、近傍の中央値から孤立して大きく外れ、かつプロファイル上の根拠が弱い点だけを隣接パターンで置き換える保守的な連続性補正を行います（補正点は結果欄とCSV末尾列 continuity_corrected で分かります）。従来の単一境界方式（母材側／基準線側）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.4.0（2026-12-12）</span> はCSVと注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。v1.3.1では、境界点の移動（ドラッグ／クリック／矢印キー）をその点の垂線方向だけに拘束し（マウス位置・クリック位置は垂線へ射影され、横方向にはずれません）、矢印キーは上／右で距離＋・下／左で距離−として扱うようにしました。基準線上の足点は移動不可とし、クリックはその垂線の選択のみ行います。v1.5.0では、保存を1つの「保存」ボタンに統一しました。押すと①保存先フォルダの選択（選択済みの場合はそのフォルダが表示され、変更も可能。フォルダ直接保存に未対応のブラウザではダウンロードフォルダに保存される旨を明示）→②保存項目のチェック（測定CSV／注釈PNG、膜厚頻度分布モードのときはヒストグラムCSV／ヒストグラム画像PNGも。初期状態は全てチェックONで、不要なものだけ外す）→チェックした項目だけをまとめて保存、という流れになります。複数画像を読み込んでいる場合は、対象を「この画像のみ／測定済みの全画像」から選べます（初期状態はこの画像のみ）。v1.5.1では、垂線上の境界点を削除できるようにしました。点を選択して Delete／Backspace キーまたは「選択中の点を削除」ボタンでその点だけを削除でき、残りの点で区間・膜厚・統計・ヒストグラムを再計算します（全点削除時は膜厚0・区間数0としてCSVにも記録されます）。足点は削除対象外です。あわせて点編集（削除・移動・追加）の履歴を最大50件保持し、Ctrl+Z／Cmd+Z または「元に戻す」ボタンで取り消せるようにしました。</footer>
+  <footer>検出方式は3通りから選べます。既定の「母材側から検出＋自動多区間」（v1.4.0、substrate-side-multi）は、垂線プロファイルを探索遠端の母材輝度を基準に皮膜／母材へ分類し（ヒステリシス付き閾値 Δ、戻りは Δ×0.55）、最小区間長より短い区間と最小ギャップ長より短いギャップを除去・吸収して、離散的な皮膜の島も複数区間として自動検出します。境界は勾配最大点で精密化します。あわせて、近傍の中央値から孤立して大きく外れ、かつプロファイル上の根拠が弱い点だけを隣接パターンで置き換える保守的な連続性補正を行います（補正点は結果欄とCSV末尾列 continuity_corrected で分かります）。従来の単一境界方式（母材側／基準線側）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.4.0（2026-12-12）</span> はCSVと注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。v1.3.1では、境界点の移動（ドラッグ／クリック／矢印キー）をその点の垂線方向だけに拘束し（マウス位置・クリック位置は垂線へ射影され、横方向にはずれません）、矢印キーは上／右で距離＋・下／左で距離−として扱うようにしました。基準線上の足点は移動不可とし、クリックはその垂線の選択のみ行います。v1.5.0では、保存を1つの「保存」ボタンに統一しました。押すと①保存先フォルダの選択（選択済みの場合はそのフォルダが表示され、変更も可能。フォルダ直接保存に未対応のブラウザではダウンロードフォルダに保存される旨を明示）→②保存項目のチェック（測定CSV／注釈PNG、膜厚頻度分布モードのときはヒストグラムCSV／ヒストグラム画像PNGも。初期状態は全てチェックONで、不要なものだけ外す）→チェックした項目だけをまとめて保存、という流れになります。複数画像を読み込んでいる場合は、対象を「この画像のみ／測定済みの全画像」から選べます（初期状態はこの画像のみ）。v1.5.1では、垂線上の境界点を削除できるようにしました。点を選択して Delete／Backspace キーまたは「選択中の点を削除」ボタンでその点だけを削除でき、残りの点で区間・膜厚・統計・ヒストグラムを再計算します（全点削除時は膜厚0・区間数0としてCSVにも記録されます）。足点は削除対象外です。あわせて点編集（削除・移動・追加）の履歴を最大50件保持し、Ctrl+Z／Cmd+Z または「元に戻す」ボタンで取り消せるようにしました。v1.6.0では、境界点の垂線方向移動ができない場合がある不具合を修正しました。原因は当たり判定で、移動できない足点（基準線上の点）と境界点を区別せず最寄りの点を選んでいたため、膜厚0の点・基準線に接しない島の開始点（距離0）・薄膜の点など、足点と重なる／近い境界点は常に足点に奪われて掴めなかったことです。当たり判定は境界点を優先するよう改め、クリック選択の判定も同じ方式に統一し、ドラッグ中にポインタがキャンバス外へ出ても移動が続くようにしました。あわせて、試料形状は画像を読み込んだ後に確認画面で選ぶ形にし、形状とパイプ外径だけをこのブラウザに保存して（localStorage。測定データは保存しません）次の画像・次回起動に引き継ぐようにしました。パイプ外径は右パネルでいつでも変更でき、基準線の確定後に変えた場合は再フィットの案内とボタンを表示します（再検出時は手動修正がリセットされます）。各ステップ上部の表示は「今やること」1行に簡略化しました。</footer>
+</div>
+
+<!-- v1.6.0 形状選択モーダル：画像を読み込んだら提示する -->
+<div class="modal-overlay" id="shapeModal" hidden role="dialog" aria-modal="true" aria-labelledby="shapeModalTitle">
+  <div class="modal">
+    <button type="button" class="modal-x" id="shapeModalClose" aria-label="閉じる">×</button>
+    <h2 id="shapeModalTitle">試料形状の選択</h2>
+    <p class="steps-line">画像を読み込みました。測定する試料の形状を選んでください。</p>
+    <div class="seg" role="radiogroup" aria-label="試料形状（確認）">
+      <label><input type="radio" name="shapeModalShape" value="plate">板状<small>基準線＝直線（2点）</small></label>
+      <label><input type="radio" name="shapeModalShape" value="pipe">パイプ状<small>基準線＝円弧</small></label>
+      <label><input type="radio" name="shapeModalShape" value="free">自由<small>ポリライン</small></label>
+    </div>
+    <div class="field" id="shapeModalDiaField" hidden style="margin-top:10px;margin-bottom:0"><label for="shapeModalDia">パイプ外径（mm）※分かれば入力</label><input type="number" id="shapeModalDia" min="0" step="any" placeholder="例：10"><div class="hint">入力すると、外径とスケールから基準円の半径を自動計算します。空欄の場合は自由ポリラインで測定します。ここで入れた値は右パネルにも表示され、いつでも変更できます。</div></div>
+    <p class="hint" style="font-size:11px;color:var(--ink3);margin:10px 0 0">試料形状とパイプ外径だけをこのブラウザに保存し、次の画像・次回起動でも使います（保存されるのはこの設定のみで、測定データは保存されません）。形状と外径は後から右パネルでも変更できます。</p>
+    <div class="modal-btns"><button type="button" class="btn primary" id="shapeModalOk">この形状ではじめる</button></div>
+  </div>
 </div>
 
 <!-- v1.5.0 保存モーダル：①フォルダ選択 → ②保存項目チェック → ③結果 -->
@@ -449,7 +468,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.5.1";
+var APP_VERSION = "v1.6.0";
 var APP_VERSION_DATE = "2026-12-12";
 
 var S = {
@@ -1019,6 +1038,8 @@ function loadFiles(files){
       });
     });
   });
+  // v1.6.0：読み込みが終わったら（複数枚でも1回だけ）形状選択を提示する
+  chain.then(function(){ if (S.imgW) openShapeModal(); });
 }
 /* ---- 複数画像の状態保持 ---- */
 var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","shape","pipeDiaMm","pipeRadiusPx","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","autoCorrected","searchLenPx","selected","label","detectMode","mode","paramSpacingPx","paramSearchUm","paramDelta","paramMinSeg","paramMinGap"];
@@ -1055,6 +1076,7 @@ function snapshotCurrent(){
 function restoreEntry(idx){
   var e = S.images[idx]; if (!e) return;
   S.curIdx = idx;
+  clearShapeStale();
   S.history = []; S.dragStartSnapshot = null;
   var dc = deepCopyMeasure(e);
   SNAP_KEYS.forEach(function(k){ if (!(k in dc)) S[k] = e[k]; });
@@ -1165,6 +1187,7 @@ function processImage(img, name){
   if (S.magnification in SCALE_REF) S.barUm = SCALE_REF[S.magnification];
   updateScaleUI(true);
   // 状態リセット（複数画像：現在の画像は関数冒頭で保存済み）
+  clearShapeStale();
   S.baseline = []; S.clickPoints = []; S.sidePoint = null; S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = []; S.selected = null; S.history = []; S.dragStartSnapshot = null;
   S.label = S.stem;
   S.detectMode = $("detectModeSelect").value || "multi";
@@ -1219,16 +1242,126 @@ function updateShapeUI(){
   }
   $("kvArcFit").textContent = S.arc ? ("中心 (" + S.arc.cx.toFixed(1) + ", " + S.arc.cy.toFixed(1) + ") ／ 半径 " + S.arc.r.toFixed(1) + " px ／ 残差RMS " + S.arc.rms.toFixed(2) + " px") : "未実施";
 }
+/* ---- v1.6.0 試料形状・パイプ外径の設定（localStorageに保存するのはこの設定のみ） ----
+   人ごとに形状は変わらないため、形状と外径だけをブラウザに保存して次の画像・次回起動に引き継ぐ。
+   測定データは一切保存しない。 */
+var SETTINGS_KEY = "oxideFilmThickness.settings.v1";
+function saveShapeSettings(){
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ shape: S.shape, pipeDia: $("pipeDiaInput").value || "" }));
+  } catch (e) { /* 保存できない環境ではセッション内のみで保持する */ }
+}
+function loadShapeSettings(){
+  try {
+    var raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o) return;
+    if (o.shape === "plate" || o.shape === "pipe" || o.shape === "free"){
+      S.shape = o.shape;
+      document.querySelectorAll('input[name="shape"]').forEach(function(r){ r.checked = (r.value === S.shape); });
+    }
+    if (o.pipeDia != null && o.pipeDia !== "") $("pipeDiaInput").value = o.pipeDia;
+  } catch (e) { /* 壊れた設定は無視して既定値で始める */ }
+}
+/* ---- v1.6.0 基準線確定後の形状／外径変更：未反映の通知と再フィット ---- */
+var shapeStaleKind = null; // "refit" | "restart"
+function clearShapeStale(){
+  shapeStaleKind = null;
+  var box = $("shapeStaleBox");
+  if (box) box.hidden = true;
+}
+function markShapeStale(){
+  var box = $("shapeStaleBox");
+  if (!box) return;
+  var canRefit = S.shape === "pipe" && !!pipeRadiusPx() && S.clickPoints && S.clickPoints.length >= 2 && (S.phase === "side" || S.phase === "correct");
+  if (canRefit){
+    shapeStaleKind = "refit";
+    $("shapeStaleText").textContent = "パイプ外径が変更されました。新しい外径で基準円を再計算済みです。円弧を再フィットできます" + (S.phase === "correct" ? "（再検出され、手動修正はリセットされます）" : "") + "。";
+    $("shapeRefitBtn").textContent = S.phase === "correct" ? "円弧を再フィットして再検出" : "円弧を再フィットする";
+  } else {
+    shapeStaleKind = "restart";
+    $("shapeStaleText").textContent = "形状／外径が変更されましたが、現在の基準線・測定結果にはまだ反映されていません。";
+    $("shapeRefitBtn").textContent = "基準線からやり直す";
+  }
+  box.hidden = false;
+}
+function refitArcAndRedetect(){
+  var R = pipeRadiusPx();
+  if (!R || !S.clickPoints || S.clickPoints.length < 2) return false;
+  var fit = fitFixedRadiusCircle(S.clickPoints, R);
+  if (!fit) return false;
+  var ap = arcPolyline(fit, S.clickPoints);
+  S.arc = { cx: fit.cx, cy: fit.cy, r: fit.r, rms: fit.rms, a0: ap.a0, a1: ap.a1 };
+  S.baseline = ap.points;
+  updateShapeUI();
+  if (S.phase === "correct" && S.sidePoint) runDetection(); // 手動修正はリセットされる（通知文に明記済み）
+  draw();
+  return true;
+}
+$("shapeRefitBtn").addEventListener("click", function(){
+  if (shapeStaleKind === "refit" && refitArcAndRedetect()){
+    clearShapeStale();
+    updatePhaseUI();
+  } else {
+    clearShapeStale();
+    startBaseline();
+  }
+});
 document.querySelectorAll('input[name="shape"]').forEach(function(r){
   r.addEventListener("change", function(){
     S.shape = r.value;
+    saveShapeSettings();
     updateShapeUI();
-    if (S.imgW && S.scaleOk && (S.phase === "baseline" || S.phase === "side")) startBaseline();
+    if (S.imgW && S.scaleOk && (S.phase === "baseline" || S.phase === "side")){ clearShapeStale(); startBaseline(); }
+    else if (S.phase === "correct") markShapeStale();
     else if (S.phase === "baseline") updatePhaseUI();
     draw();
   });
 });
-$("pipeDiaInput").addEventListener("input", function(){ updateShapeUI(); if (S.phase === "baseline") updatePhaseUI(); });
+$("pipeDiaInput").addEventListener("input", function(){
+  saveShapeSettings();
+  updateShapeUI(); // 基準円の半径はその場で再計算して表示する
+  if (S.phase === "baseline") updatePhaseUI();
+  else if ((S.phase === "side" || S.phase === "correct") && S.shape === "pipe") markShapeStale();
+});
+/* ---- v1.6.0 画像読み込み後の形状選択モーダル ---- */
+function syncShapeModalDiaField(){
+  var sel = document.querySelector('input[name="shapeModalShape"]:checked');
+  $("shapeModalDiaField").hidden = !(sel && sel.value === "pipe");
+}
+function openShapeModal(){
+  if (!S.imgW) return;
+  document.querySelectorAll('input[name="shapeModalShape"]').forEach(function(r){ r.checked = (r.value === S.shape); });
+  $("shapeModalDia").value = $("pipeDiaInput").value || "";
+  syncShapeModalDiaField();
+  $("shapeModal").hidden = false;
+  setMsg("試料形状を選んでね", "");
+}
+function closeShapeModal(){
+  $("shapeModal").hidden = true;
+  updatePhaseUI();
+}
+document.querySelectorAll('input[name="shapeModalShape"]').forEach(function(r){
+  r.addEventListener("change", syncShapeModalDiaField);
+});
+$("shapeModalClose").addEventListener("click", closeShapeModal);
+$("shapeModal").addEventListener("click", function(ev){ if (ev.target === this) closeShapeModal(); });
+$("shapeModalOk").addEventListener("click", function(){
+  var sel = document.querySelector('input[name="shapeModalShape"]:checked');
+  if (sel){
+    S.shape = sel.value;
+    document.querySelectorAll('input[name="shape"]').forEach(function(r){ r.checked = (r.value === S.shape); });
+  }
+  // モーダルで入れた外径を右パネルの初期値として反映する
+  $("pipeDiaInput").value = $("shapeModalDia").value || "";
+  saveShapeSettings();
+  updateShapeUI();
+  if (S.imgW && S.scaleOk && (S.phase === "baseline" || S.phase === "side")){ clearShapeStale(); startBaseline(); }
+  else if (S.phase === "correct") markShapeStale();
+  closeShapeModal();
+  draw();
+});
 
 function updateScaleOverlay(){
   var wrapEl = $("scaleChipWrap");
@@ -1340,35 +1473,36 @@ function updatePhaseUI(){
   var ub = $("undoBtn"), cb = $("confirmBtn");
   ub.disabled = true; cb.disabled = true; cb.style.display = ""; ub.style.display = "";
   ub.textContent = "↩ 1点戻す (U)";
+  // v1.6.0：上部は「今やること」1行だけにする（長い説明は右パネルの折りたたみ側に残す）
   if (S.phase === "none"){
     setSteps(0);
-    if (S.imgW) setMsg("スケールを確定してください", "右の「スケール換算」で px 長と µm 値をそろえて「スケールを適用」を押すと、基準線の指定に進みます");
-    else setMsg("画像を読み込んでください", "SEM断面の .jpg / .png に対応しています");
+    if (S.imgW) setMsg("スケールを確認して「スケールを適用」を押してね", "");
+    else setMsg("画像をアップロードしてね（複数可）", "");
   } else if (S.phase === "baseline"){
     setSteps(1);
     var pts = (S.shape === "pipe" || S.shape === "free") ? S.clickPoints : S.baseline;
     if (S.shape === "plate"){
-      setMsg("手順2：母材端面の両端を2点クリック（板状・直線）", "現在 " + S.baseline.length + " 点 ／ 2点で直線として自動確定します");
+      setMsg("母材端面に沿って2点以上クリックしてね（現在 " + S.baseline.length + " 点／2点で直線として自動確定）", "");
       cb.disabled = true;
     } else if (isPipeArc()){
-      setMsg("手順2：母材端面に沿ってクリック（パイプ状・円弧）", "現在 " + pts.length + " 点 ／ 推奨3点以上。Enterで半径 " + S.pipeRadiusPx.toFixed(1) + " px の円弧をフィットします");
+      setMsg("分かればパイプ直径を入れてね。母材端面に沿って3点以上クリックしてね（現在 " + pts.length + " 点／Enterで円弧フィット）", "");
       cb.disabled = pts.length < 2;
     } else if (S.shape === "pipe"){
-      setMsg("手順2：母材端面に沿ってクリック（パイプ状・外径未入力のため自由ポリライン）", "現在 " + pts.length + " 点 ／ 2点以上で確定できます");
+      setMsg("分かればパイプ直径を入れてね。母材端面に沿って3点以上クリックしてね（現在 " + pts.length + " 点／Enterで確定・外径未入力のためポリライン）", "");
       cb.disabled = pts.length < 2;
     } else {
-      setMsg("手順2：母材端面（基準線）をクリックで指定（自由ポリライン）", "現在 " + pts.length + " 点 ／ 2点以上で確定できます");
+      setMsg("母材端面に沿ってクリックしてね（現在 " + pts.length + " 点／Enterで確定）", "");
       cb.disabled = pts.length < 2;
     }
     ub.disabled = pts.length === 0;
   } else if (S.phase === "side"){
     setSteps(2);
-    setMsg("手順3：皮膜側を1点クリック", "まず右の「測定パラメータ」で測定モード（通常測定／膜厚頻度分布）と垂線間隔を確認してください。そのあと皮膜がある側をクリックすると、垂線の向きが決まり境界が自動検出されます");
+    setMsg("測定モードとパラメータを確認して、皮膜側を1点クリックしてね", "");
     cb.style.display = "none";
     ub.disabled = false; ub.textContent = "↩ 基準線に戻る";
   } else if (S.phase === "correct"){
     setSteps(3);
-    setMsg("手順4：検出結果の確認・修正", "境界点はドラッグ／クリック／矢印キーで垂線方向にだけ移動できます（横方向にはずれません）。基準線上の足点は移動できず、クリックで垂線の選択のみ行います。皮膜が途中で途切れている（非連続な）場合は、点を選択した状態で垂線上の境界位置を右クリックすると区間を追加できます。膜厚は各区間の合計になります。不要な境界点は、点を選択して Delete／Backspace キーまたは「選択中の点を削除」ボタンで削除できます（足点は削除できません）。誤って消した場合は Ctrl+Z（Cmd+Z）または「元に戻す」ボタンで取り消せます");
+    setMsg("検出結果を確認してね（点はドラッグ／矢印キーで修正・右クリックで区間追加・Deleteで削除）", "");
     ub.style.display = "none"; cb.style.display = "none";
   }
   updateEditButtons();
@@ -1376,6 +1510,7 @@ function updatePhaseUI(){
   updateSpacingInfo();
 }
 function startBaseline(){
+  clearShapeStale();
   S.phase = "baseline"; S.baseline = []; S.clickPoints = []; S.arc = null; S.sidePoint = null; S.selected = null;
   S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = []; S.history = []; S.dragStartSnapshot = null;
   $("resultCard").hidden = true;
@@ -2222,15 +2357,23 @@ function selectablePoints(){
   return res;
 }
 function findNearestPoint(p, maxScreenPx){
+  // v1.6.0 修正：境界点（k >= 0）を足点（k === -1）より優先して拾う。
+  // 従来は全候補の単純な最寄りだったため、膜厚0の点や基準線に接しない島の開始点（距離0）、
+  // 薄膜の点など、足点と重なる／足点に近い境界点は常に足点に奪われて選択・ドラッグできなかった
+  // （足点は移動不可なので「境界点が動かない」ように見えた）。境界点が判定半径内に1つでも
+  // あればその最寄りを返し、境界点が無い場合にだけ足点を返す。
   var cands = selectablePoints();
-  var best = null, bestD = Infinity;
+  var bestB = null, bestBD = Infinity, bestF = null, bestFD = Infinity;
   cands.forEach(function(c){
     var dx = c.p[0]-p[0], dy = c.p[1]-p[1];
     var d = Math.sqrt(dx*dx + dy*dy);
-    if (d < bestD){ bestD = d; best = c; }
+    if (c.k === -1){ if (d < bestFD){ bestFD = d; bestF = c; } }
+    else if (d < bestBD){ bestBD = d; bestB = c; }
   });
   var maxImg = maxScreenPx / S.view.scale;
-  return (best && bestD <= maxImg) ? { sel: { i: best.i, k: best.k }, dist: bestD } : null;
+  if (bestB && bestBD <= maxImg) return { sel: { i: bestB.i, k: bestB.k }, dist: bestBD };
+  if (bestF && bestFD <= maxImg) return { sel: { i: bestF.i, k: bestF.k }, dist: bestFD };
+  return null;
 }
 function pointPos(i, k){
   if (k === -1) return S.basePoints[i].slice();
@@ -2390,6 +2533,24 @@ canvas.addEventListener("mousemove", function(ev){
   $("coordLabel").textContent = "x " + p[0].toFixed(0) + " , y " + p[1].toFixed(0) + " px" + (S.umPerPx ? " ／ 基準線からの目安 " : "");
   $("coordLabel").textContent = "x " + p[0].toFixed(0) + " , y " + p[1].toFixed(0) + " px";
 });
+/* v1.6.0：ドラッグ／パン中にポインタがキャンバス外へ出ても操作が途切れないよう、
+   window でも mousemove を拾う（キャンバス上のイベントは canvas 側で処理済みなので除外）。 */
+window.addEventListener("mousemove", function(ev){
+  if (ev.target === canvas) return;
+  if (!S.grayCanvas) return;
+  if (S.dragging){
+    var dp = toImageCoords(ev);
+    movePointTo(S.dragging.i, S.dragging.k, dp);
+    S.dragMoved = true;
+    draw(); return;
+  }
+  if (S.panning && S.panStart){
+    S.view.ox = S.panStart.ox + (ev.clientX - S.panStart.x);
+    S.view.oy = S.panStart.oy + (ev.clientY - S.panStart.y);
+    S.dragMoved = true;
+    draw();
+  }
+});
 window.addEventListener("mouseup", function(){
   if (S.dragging){
     var wasDrag = S.dragging;
@@ -2454,15 +2615,12 @@ function handleCorrectClick(clickPt, button){
     S.selected = null;
   }
   if (!S.selected){
-    var cands = selectablePoints();
-    var bestJ = -1, bestD = Infinity;
-    cands.forEach(function(c, j){
-      var dx = c.p[0]-clickPt[0], dy = c.p[1]-clickPt[1];
-      var d = Math.sqrt(dx*dx + dy*dy);
-      if (d < bestD){ bestD = d; bestJ = j; }
-    });
-    if (bestJ >= 0 && bestD < 20){ // Python版と同一: 20px以内で選択
-      S.selected = { i: cands[bestJ].i, k: cands[bestJ].k };
+    // v1.6.0：mousedown と同じ当たり判定（画面px基準・境界点優先）に統一する。
+    // 従来は画像座標20px固定の単純最寄りで、狭間隔（頻度分布モード）では隣の垂線の点を
+    // 誤って選んだり、足点に近い境界点を選べなかったりした。
+    var hit = findNearestPoint(clickPt, 14);
+    if (hit){
+      S.selected = { i: hit.sel.i, k: hit.sel.k };
       draw(); updateResults();
     }
   } else {
@@ -2545,7 +2703,7 @@ $("undoEditBtn").addEventListener("click", function(){ undoEdit(); });
 /* ---------------- キーボード ---------------- */
 window.addEventListener("keydown", function(ev){
   if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT")) return;
-  if (!$("saveModal").hidden) return;
+  if (!$("saveModal").hidden || !$("shapeModal").hidden) return;
   // v1.5.1：Ctrl+Z / Cmd+Z で直前の点編集（削除・移動・追加）を取り消す
   if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (ev.key === "z" || ev.key === "Z") && S.phase === "correct"){
     ev.preventDefault();
@@ -2607,6 +2765,7 @@ window.addEventListener("resize", resizeCanvas);
 $("verBadge").textContent = APP_VERSION + " ・ " + APP_VERSION_DATE;
 $("verFoot").textContent = APP_VERSION + "（" + APP_VERSION_DATE + "）";
 updateScaleUI(false);
+loadShapeSettings(); // v1.6.0：保存済みの試料形状・パイプ外径（設定のみ）を復元する
 updateShapeUI();
 updatePhaseUI();
 resizeCanvas();
