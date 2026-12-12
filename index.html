@@ -182,7 +182,19 @@
   .rb-stats{flex:1;min-width:180px;font-size:12.5px;color:var(--ink2)}
   .rb-stats .rb-main{font-size:14px;color:var(--ink)}
   .rb-stats b{font-size:16px}
-  .rb-btns{display:flex;gap:6px}
+  .rb-btns{display:flex;gap:6px;flex-wrap:wrap}
+  /* ---- v1.6.2: 複数画像時の「次の画像へ」ナビ ---- */
+  .imagenav{background:var(--panel);border:1.5px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow);padding:10px 12px}
+  .imagenav[hidden]{display:none}
+  .imagenav-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .imagenav-count{font-size:14px;font-weight:800}
+  .imagenav-nextname{font-size:11.5px;color:var(--ink2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .imagenav-note{font-size:11.5px;color:var(--ink2);margin:6px 0 0;line-height:1.5}
+  .below-next{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+  .below-next[hidden]{display:none}
+  .below-next .btn{width:auto;flex:0 1 auto;min-width:170px}
+  .below-next .imagenav-count{font-size:13px}
+  .below-next .imagenav-note{margin:0;flex:1;min-width:180px}
   .mini-toggle{background:none;border:none;color:var(--accent);font-size:12px;font-weight:700;padding:2px 0;min-height:24px;cursor:pointer;font-family:inherit}
   .mini-det{margin-top:2px}
   .mini-det summary{font-size:11px;color:var(--accent);cursor:pointer;font-weight:600}
@@ -224,7 +236,7 @@
 <div class="layout">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.6.1 ・ 2026-12-12</span>
+    <span class="ver" id="verBadge">v1.6.2 ・ 2026-12-12</span>
     <div class="filebox">
       <label class="file-label">📂 画像を開く（複数可）<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -307,12 +319,22 @@
         <tbody id="resultBody"></tbody>
       </table></div>
       <div class="savestatus" id="saveStatus" role="status"></div>
+      <div class="below-next" id="belowNextWrap" hidden>
+        <span class="imagenav-count" id="imageNavCountBelow">—</span>
+        <button type="button" class="btn primary" id="nextImageBtnBelow">次の画像へ →</button>
+        <p class="imagenav-note">戻る場合は右の「読み込み画像」から選択</p>
+      </div>
     </section>
 
     <aside class="side">
       <div class="resultbar" id="resultBar" hidden>
         <div class="rb-stats"><span class="rb-main">平均 <b id="rbMean">—</b> µm ± SD <b id="rbSd">—</b></span><br><span id="rbSub">—</span></div>
         <div class="rb-btns"><button class="tbtn primary" id="saveBtnTop" title="保存先フォルダと保存するもの（測定CSV／注釈PNG／頻度分布ではヒストグラムも）を選んで保存します">保存</button></div>
+      </div>
+      <div class="imagenav" id="imageNav" hidden>
+        <div class="imagenav-row"><span class="imagenav-count" id="imageNavCount">—</span><span class="imagenav-nextname" id="imageNavNextName"></span></div>
+        <button type="button" class="btn primary" id="nextImageBtn">次の画像へ →</button>
+        <p class="imagenav-note">戻る場合は右の「読み込み画像」から選択</p>
       </div>
       <div class="card acc closed" id="imageListCard" hidden>
         <button type="button" class="acc-head">読み込み画像（クリックで切替）<span class="chev" aria-hidden="true">▾</span></button>
@@ -395,6 +417,7 @@
           <li><b>手順2（板状）：</b>端面を2点クリックすると直線として自動確定。<b>（パイプ状）：</b>端面に沿って3点以上（2点でも可）クリックし <kbd>Enter</kbd> で円弧フィット。<b>（自由）：</b>クリックで点を追加し <kbd>Enter</kbd> で確定。<kbd>U</kbd>で1点戻せます。</li>
           <li><b>手順3：</b>基準線確定直後のポップアップで測定モードと垂線間隔を選択 → 皮膜がある側を1点クリックで、垂線と境界を自動検出。モードと間隔は右パネルでも変更可能（検出後は再検出で反映）。</li>
           <li><b>測定結果：</b>詳細（統計・垂線ごとの表）は画像の下に表示。膜厚頻度分布モードではヒストグラムも画像の下に常時表示（ビン幅・縦軸の切替はヒストグラムのすぐ下）。表の行クリックで画像側の点を選択可能。右パネルには結果サマリー（平均±SDと保存ボタン）を表示。</li>
+          <li><b>複数画像：</b>複数枚読み込むと、右パネルの結果サマリーの下と測定結果の下に「次の画像へ」ボタンと現在位置（例：2 / 5枚目）が出ます。押すと次の画像の状態を復元します（未測定なら基準線から、測定済みなら結果表示）。最後の画像ではボタンは「最後の画像」となり押せません。1枚だけのときは表示されません。戻る場合は右の「読み込み画像」から選択してください。次の画像へ進むとき、形状確認は出しません（形状は保存済み設定を引き継ぎます）。</li>
           <li><b>手順4：</b>境界点を直接<b>ドラッグ＆ドロップ</b>で移動できます。移動はその点の<b>垂線方向だけ</b>に拘束され、マウスを横に動かしても点は垂線から外れません。クリックで選択（黄色）→ 別の場所をクリック、でも移動できます（クリック位置は垂線へ射影されます）。選択中は<b>矢印キー</b>で垂線方向の距離を調整できます（上／右で＋1px、下／左で−1px、<kbd>Shift</kbd>＋矢印で10px）。</li>
           <li>基準線上の<b>足点は移動できません</b>（クリックはその垂線を選択するだけです）。境界点は<b>基準線を越えて反対側へも</b>ドラッグできます（膜厚は区間の長さの合計として計算されます）。</li>
           <li>皮膜が途切れている箇所は、点を選択中に<b>右クリック</b>で境界点を追加すると、区間が交互に合計されます。</li>
@@ -406,7 +429,7 @@
       </div>
     </aside>
   </div>
-  <footer>検出方式は3通りから選べます。既定の「母材側から検出＋自動多区間」（v1.4.0、substrate-side-multi）は、垂線プロファイルを探索遠端の母材輝度を基準に皮膜／母材へ分類し（ヒステリシス付き閾値 Δ、戻りは Δ×0.55）、最小区間長より短い区間と最小ギャップ長より短いギャップを除去・吸収して、離散的な皮膜の島も複数区間として自動検出します。境界は勾配最大点で精密化します。あわせて、近傍の中央値から孤立して大きく外れ、かつプロファイル上の根拠が弱い点だけを隣接パターンで置き換える保守的な連続性補正を行います（補正点は結果欄とCSV末尾列 continuity_corrected で分かります）。従来の単一境界方式（母材側／基準線側）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.4.0（2026-12-12）</span> はCSVと注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。v1.3.1では、境界点の移動（ドラッグ／クリック／矢印キー）をその点の垂線方向だけに拘束し（マウス位置・クリック位置は垂線へ射影され、横方向にはずれません）、矢印キーは上／右で距離＋・下／左で距離−として扱うようにしました。基準線上の足点は移動不可とし、クリックはその垂線の選択のみ行います。v1.5.0では、保存を1つの「保存」ボタンに統一しました。押すと①保存先フォルダの選択（選択済みの場合はそのフォルダが表示され、変更も可能。フォルダ直接保存に未対応のブラウザではダウンロードフォルダに保存される旨を明示）→②保存項目のチェック（測定CSV／注釈PNG、膜厚頻度分布モードのときはヒストグラムCSV／ヒストグラム画像PNGも。初期状態は全てチェックONで、不要なものだけ外す）→チェックした項目だけをまとめて保存、という流れになります。複数画像を読み込んでいる場合は、対象を「この画像のみ／測定済みの全画像」から選べます（初期状態はこの画像のみ）。v1.5.1では、垂線上の境界点を削除できるようにしました。点を選択して Delete／Backspace キーまたは「選択中の点を削除」ボタンでその点だけを削除でき、残りの点で区間・膜厚・統計・ヒストグラムを再計算します（全点削除時は膜厚0・区間数0としてCSVにも記録されます）。足点は削除対象外です。あわせて点編集（削除・移動・追加）の履歴を最大50件保持し、Ctrl+Z／Cmd+Z または「元に戻す」ボタンで取り消せるようにしました。v1.6.0では、境界点の垂線方向移動ができない場合がある不具合を修正しました。原因は当たり判定で、移動できない足点（基準線上の点）と境界点を区別せず最寄りの点を選んでいたため、膜厚0の点・基準線に接しない島の開始点（距離0）・薄膜の点など、足点と重なる／近い境界点は常に足点に奪われて掴めなかったことです。当たり判定は境界点を優先するよう改め、クリック選択の判定も同じ方式に統一し、ドラッグ中にポインタがキャンバス外へ出ても移動が続くようにしました。あわせて、試料形状は画像を読み込んだ後に確認画面で選ぶ形にし、形状とパイプ外径だけをこのブラウザに保存して（localStorage。測定データは保存しません）次の画像・次回起動に引き継ぐようにしました。パイプ外径は右パネルでいつでも変更でき、基準線の確定後に変えた場合は再フィットの案内とボタンを表示します（再検出時は手動修正がリセットされます）。各ステップ上部の表示は「今やること」1行に簡略化しました。v1.6.1では、「今やること」案内をステップタブ直下の全幅バーへ移し（画像ツールバーはボタンだけに整理）、文言を端的な指示形に統一しました。パイプ直径の案内は形状確認ポップアップ側だけに残し、ステップ案内には入れません。あわせて、基準線を確定した直後に測定モード選択ポップアップ（通常測定＝垂線間隔45px／膜厚頻度分布＝垂線間隔5px、間隔はpx・µmで調整可能）を表示し、選んで閉じると手順3へ進むようにしました。前回選んだモードは設定としてのみ保存し、初期選択に使います（測定データは保存しません）。モードと間隔は検出後も右パネルで変更・再検出できます。あわせて、測定結果の詳細（統計カードと垂線ごとの表）を右パネルから画像の下（左カラム）へ移し、右パネルには結果サマリーと保存ボタンを残しました。ヒストグラムが見えなかった原因は、初回検出時にヒストグラム描画がフェーズの「確認・修正」への切替前に呼ばれて非表示のまま固定されていたことと、右パネルの折りたたみ内に配置されていたことです。頻度分布モードではヒストグラムを画像の下に常時表示し、フェーズ切替後にも再描画するよう直しました（通常測定モードではヒストグラム欄自体を表示しません）。</footer>
+  <footer>検出方式は3通りから選べます。既定の「母材側から検出＋自動多区間」（v1.4.0、substrate-side-multi）は、垂線プロファイルを探索遠端の母材輝度を基準に皮膜／母材へ分類し（ヒステリシス付き閾値 Δ、戻りは Δ×0.55）、最小区間長より短い区間と最小ギャップ長より短いギャップを除去・吸収して、離散的な皮膜の島も複数区間として自動検出します。境界は勾配最大点で精密化します。あわせて、近傍の中央値から孤立して大きく外れ、かつプロファイル上の根拠が弱い点だけを隣接パターンで置き換える保守的な連続性補正を行います（補正点は結果欄とCSV末尾列 continuity_corrected で分かります）。従来の単一境界方式（母材側／基準線側）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.4.0（2026-12-12）</span> はCSVと注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。v1.3.1では、境界点の移動（ドラッグ／クリック／矢印キー）をその点の垂線方向だけに拘束し（マウス位置・クリック位置は垂線へ射影され、横方向にはずれません）、矢印キーは上／右で距離＋・下／左で距離−として扱うようにしました。基準線上の足点は移動不可とし、クリックはその垂線の選択のみ行います。v1.5.0では、保存を1つの「保存」ボタンに統一しました。押すと①保存先フォルダの選択（選択済みの場合はそのフォルダが表示され、変更も可能。フォルダ直接保存に未対応のブラウザではダウンロードフォルダに保存される旨を明示）→②保存項目のチェック（測定CSV／注釈PNG、膜厚頻度分布モードのときはヒストグラムCSV／ヒストグラム画像PNGも。初期状態は全てチェックONで、不要なものだけ外す）→チェックした項目だけをまとめて保存、という流れになります。複数画像を読み込んでいる場合は、対象を「この画像のみ／測定済みの全画像」から選べます（初期状態はこの画像のみ）。v1.5.1では、垂線上の境界点を削除できるようにしました。点を選択して Delete／Backspace キーまたは「選択中の点を削除」ボタンでその点だけを削除でき、残りの点で区間・膜厚・統計・ヒストグラムを再計算します（全点削除時は膜厚0・区間数0としてCSVにも記録されます）。足点は削除対象外です。あわせて点編集（削除・移動・追加）の履歴を最大50件保持し、Ctrl+Z／Cmd+Z または「元に戻す」ボタンで取り消せるようにしました。v1.6.0では、境界点の垂線方向移動ができない場合がある不具合を修正しました。原因は当たり判定で、移動できない足点（基準線上の点）と境界点を区別せず最寄りの点を選んでいたため、膜厚0の点・基準線に接しない島の開始点（距離0）・薄膜の点など、足点と重なる／近い境界点は常に足点に奪われて掴めなかったことです。当たり判定は境界点を優先するよう改め、クリック選択の判定も同じ方式に統一し、ドラッグ中にポインタがキャンバス外へ出ても移動が続くようにしました。あわせて、試料形状は画像を読み込んだ後に確認画面で選ぶ形にし、形状とパイプ外径だけをこのブラウザに保存して（localStorage。測定データは保存しません）次の画像・次回起動に引き継ぐようにしました。パイプ外径は右パネルでいつでも変更でき、基準線の確定後に変えた場合は再フィットの案内とボタンを表示します（再検出時は手動修正がリセットされます）。各ステップ上部の表示は「今やること」1行に簡略化しました。v1.6.1では、「今やること」案内をステップタブ直下の全幅バーへ移し（画像ツールバーはボタンだけに整理）、文言を端的な指示形に統一しました。パイプ直径の案内は形状確認ポップアップ側だけに残し、ステップ案内には入れません。あわせて、基準線を確定した直後に測定モード選択ポップアップ（通常測定＝垂線間隔45px／膜厚頻度分布＝垂線間隔5px、間隔はpx・µmで調整可能）を表示し、選んで閉じると手順3へ進むようにしました。前回選んだモードは設定としてのみ保存し、初期選択に使います（測定データは保存しません）。モードと間隔は検出後も右パネルで変更・再検出できます。あわせて、測定結果の詳細（統計カードと垂線ごとの表）を右パネルから画像の下（左カラム）へ移し、右パネルには結果サマリーと保存ボタンを残しました。ヒストグラムが見えなかった原因は、初回検出時にヒストグラム描画がフェーズの「確認・修正」への切替前に呼ばれて非表示のまま固定されていたことと、右パネルの折りたたみ内に配置されていたことです。頻度分布モードではヒストグラムを画像の下に常時表示し、フェーズ切替後にも再描画するよう直しました（通常測定モードではヒストグラム欄自体を表示しません）。v1.6.2では、複数画像を読み込んだときに「次の画像へ」ボタンを追加しました。結果サマリーの近く（右パネル）と測定結果の下に表示し、現在位置（例：2 / 5枚目）と次の画像名を示します。最後の画像では「最後の画像」と表示して無効化し、1枚だけの場合は表示しません。戻る場合は右の「読み込み画像」から選択する旨をボタン近くに明記しました。次の画像へ進んだときは、その画像の状態（未測定なら形状確認を経ずに基準線手順から、測定済みなら結果表示）を現行の画像切替仕様で復元します。</footer>
 </div>
 
 <!-- v1.6.0 形状選択モーダル：画像を読み込んだら提示する -->
@@ -504,7 +527,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.6.1";
+var APP_VERSION = "v1.6.2";
 var APP_VERSION_DATE = "2026-12-12";
 
 var S = {
@@ -1152,7 +1175,7 @@ function entryStatus(e){
 }
 function renderImageList(){
   var card = $("imageListCard"), box = $("imageList");
-  if (!S.images.length){ card.hidden = true; return; }
+  if (!S.images.length){ card.hidden = true; updateImageNav(); return; }
   card.hidden = false; box.innerHTML = "";
   S.images.forEach(function(e, idx){
     var b = document.createElement("button");
@@ -1164,8 +1187,42 @@ function renderImageList(){
     b.addEventListener("click", function(){ if (idx !== S.curIdx){ snapshotCurrent(); restoreEntry(idx); } });
     box.appendChild(b);
   });
+  updateImageNav();
 }
 function switchImage(idx){ if (idx !== S.curIdx){ snapshotCurrent(); restoreEntry(idx); } }
+/* ---- v1.6.2: 複数画像時の「次の画像へ」ナビ ----
+   1枚だけのときは出さない。最後の画像では無効化して「最後の画像」と表示する。
+   進むときは現行の画像切替（snapshotCurrent → restoreEntry）を使い、その画像の状態を復元する。
+   形状は人ごとに変わらない前提で保存済み設定を引き継ぐため、切替時に形状確認ポップアップは出さない。 */
+function updateImageNav(){
+  var nav = $("imageNav"); if (!nav) return;
+  var total = S.images ? S.images.length : 0;
+  var show = total > 1;
+  nav.hidden = !show;
+  var below = $("belowNextWrap");
+  if (below) below.hidden = !(show && S.phase === "correct" && S.basePoints && S.basePoints.length);
+  if (!show) return;
+  var isLast = S.curIdx >= total - 1;
+  var countText = (S.curIdx + 1) + " / " + total + "枚目";
+  var c1 = $("imageNavCount"); if (c1) c1.textContent = countText;
+  var c2 = $("imageNavCountBelow"); if (c2) c2.textContent = countText;
+  var nextName = "";
+  if (!isLast && S.images[S.curIdx + 1]) nextName = "次：" + S.images[S.curIdx + 1].fileName;
+  var nn = $("imageNavNextName"); if (nn) nn.textContent = nextName;
+  [["nextImageBtn"],["nextImageBtnBelow"]].forEach(function(pair){
+    var b = $(pair[0]); if (!b) return;
+    b.disabled = isLast;
+    b.textContent = isLast ? "最後の画像" : "次の画像へ →";
+    b.title = isLast ? "最後の画像です。戻る場合は右の「読み込み画像」から選択してください" : "次の画像へ進みます。戻る場合は右の「読み込み画像」から選択してください";
+  });
+}
+function goToNextImage(){
+  if (!S.images || S.curIdx < 0 || S.curIdx >= S.images.length - 1) return;
+  switchImage(S.curIdx + 1);
+  updateImageNav();
+}
+var _nextBtn = $("nextImageBtn"); if (_nextBtn) _nextBtn.addEventListener("click", goToNextImage);
+var _nextBtnBelow = $("nextImageBtnBelow"); if (_nextBtnBelow) _nextBtnBelow.addEventListener("click", goToNextImage);
 $("labelInput").addEventListener("input", function(){
   S.label = this.value;
   if (S.curIdx >= 0 && S.images[S.curIdx]) S.images[S.curIdx].label = this.value;
@@ -1550,6 +1607,7 @@ function updatePhaseUI(){
   updateSpacingInfo();
   // v1.6.1：初回検出では drawHistogram がフェーズ切替前に呼ばれ非表示のまま固定される不具合があったため、correct 確定後にも必ず再描画する
   if (S.phase === "correct") drawHistogram();
+  updateImageNav();
 }
 function startBaseline(){
   clearShapeStale();
@@ -1559,6 +1617,7 @@ function startBaseline(){
   $("resultBar").hidden = true;
   updateShapeUI();
   updatePhaseUI(); draw();
+  updateImageNav();
 }
 $("restartBtn").addEventListener("click", function(){
   if (!S.imgW) return;
