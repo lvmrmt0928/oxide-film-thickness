@@ -178,7 +178,7 @@
 <div class="layout">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.3.1 ・ 2026-12-12</span>
+    <span class="ver" id="verBadge">v1.4.0 ・ 2026-12-12</span>
     <div class="filebox">
       <label class="file-label">📂 画像を開く（複数可）<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -294,12 +294,15 @@
           <div class="hint">基準線の確定後、皮膜側をクリックする前にここでモードを選んでください。モードで垂線間隔のプリセットが切り替わります（間隔は下で自由に変更できます）。頻度分布モードでは、結果に膜厚ヒストグラムが表示されます。</div>
         </div>
         <div class="row2">
-          <div class="field" style="grid-column:1/-1"><label for="detectModeSelect">初期検出の方式</label><select id="detectModeSelect"><option value="substrate" selected>母材側から検出（推奨）：探索範囲の遠端＝母材から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を境界にする</option><option value="baseline">従来方式：基準線側から最初に閾値を超えた点</option></select><div class="hint">厚い皮膜で基準線近くの変化が弱い場合は「母材側から」が有効です。方式はCSV・注釈画像に記録されます。</div></div>
+          <div class="field" style="grid-column:1/-1"><label for="detectModeSelect">初期検出の方式</label><select id="detectModeSelect"><option value="multi" selected>母材側から検出＋自動多区間（推奨・v1.4.0）：母材輝度を基準に皮膜／母材を分類し、離散的な皮膜の島も複数区間として自動検出する</option><option value="substrate">母材側から検出（単一境界）：探索範囲の遠端＝母材から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を境界にする</option><option value="baseline">従来方式：基準線側から最初に閾値を超えた点</option></select><div class="hint">皮膜が垂線上で途切れている（離散的・島状）場合は「自動多区間」が有効で、手動の右クリック区間追加を減らせます。方式はCSV・注釈画像に記録されます（自動多区間＝substrate-side-multi）。</div></div>
           <div class="field"><label for="spacingInput">垂線の間隔（px）</label><input type="number" id="spacingInput" value="45" min="1" step="1"></div>
           <div class="field"><label for="spacingUmInput">垂線の間隔（µm）</label><input type="number" id="spacingUmInput" min="0" step="any" placeholder="スケール確定後に連動"></div>
           <div class="field"><label for="searchInput">最大探索長（µm）</label><input type="number" id="searchInput" value="50" min="1" step="1"></div>
           <div class="field"><label for="smoothInput">平滑化窓（px）</label><input type="number" id="smoothInput" value="5" min="1" step="2"></div>
           <div class="field"><label for="ratioInput">境界の閾値（最大勾配比）</label><input type="number" id="ratioInput" value="0.4" min="0.05" max="1" step="0.05"></div>
+          <div class="field"><label for="deltaInput">多区間：閾値の強さ Δ（輝度差）</label><input type="number" id="deltaInput" value="18" min="4" max="120" step="1"><div class="hint">母材よりこの値以上暗い画素を皮膜とみなします（戻り側はその約55%で判定するヒステリシス）。小さいほど拾いやすく、大きいほど厳しくなります。自動多区間方式でのみ使います。</div></div>
+          <div class="field"><label for="minSegInput">多区間：最小区間長（px）</label><input type="number" id="minSegInput" value="3" min="1" max="50" step="1"><div class="hint">これより短い皮膜区間はノイズ（母材内の小さな異物など）として除去します。</div></div>
+          <div class="field"><label for="minGapInput">多区間：最小ギャップ長（px）</label><input type="number" id="minGapInput" value="3" min="1" max="50" step="1"><div class="hint">これより短い母材ギャップは皮膜区間に吸収し、区間を分けません。</div></div>
         </div>
         <p class="hint" style="font-size:11.5px;color:var(--ink2);margin:2px 0 0" id="spacingInfo">基準線を確定すると、生成される垂線の本数の目安がここに表示されます。</p>
         <div class="alert warn" id="spacingWarn" hidden style="margin:8px 0 0"><b>垂線が非常に多くなります</b><span id="spacingWarnText"></span></div>
@@ -362,7 +365,7 @@
       </div>
     </aside>
   </div>
-  <footer>検出方式は2通りから選べます。既定の「母材側から検出」は、垂線プロファイルを母材側（探索範囲の遠端）から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を持続条件つきで境界とします。従来方式（基準線側から最初に「最大勾配 × 閾値」を超えた点）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.3.1（2026-12-12）</span> はCSV末尾列と注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。v1.3.1では、境界点の移動（ドラッグ／クリック／矢印キー）をその点の垂線方向だけに拘束し（マウス位置・クリック位置は垂線へ射影され、横方向にはずれません）、矢印キーは上／右で距離＋・下／左で距離−として扱うようにしました。基準線上の足点は移動不可とし、クリックはその垂線の選択のみ行います。</footer>
+  <footer>検出方式は3通りから選べます。既定の「母材側から検出＋自動多区間」（v1.4.0、substrate-side-multi）は、垂線プロファイルを探索遠端の母材輝度を基準に皮膜／母材へ分類し（ヒステリシス付き閾値 Δ、戻りは Δ×0.55）、最小区間長より短い区間と最小ギャップ長より短いギャップを除去・吸収して、離散的な皮膜の島も複数区間として自動検出します。境界は勾配最大点で精密化します。あわせて、近傍の中央値から孤立して大きく外れ、かつプロファイル上の根拠が弱い点だけを隣接パターンで置き換える保守的な連続性補正を行います（補正点は結果欄とCSV末尾列 continuity_corrected で分かります）。従来の単一境界方式（母材側／基準線側）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.4.0（2026-12-12）</span> はCSVと注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。v1.3.1では、境界点の移動（ドラッグ／クリック／矢印キー）をその点の垂線方向だけに拘束し（マウス位置・クリック位置は垂線へ射影され、横方向にはずれません）、矢印キーは上／右で距離＋・下／左で距離−として扱うようにしました。基準線上の足点は移動不可とし、クリックはその垂線の選択のみ行います。</footer>
 </div>
 
 <script>
@@ -371,7 +374,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.3.1";
+var APP_VERSION = "v1.4.0";
 var APP_VERSION_DATE = "2026-12-12";
 
 var S = {
@@ -395,10 +398,12 @@ var S = {
   basePoints: [], tangents: [], normals: [],
   boundaries: [],      // [[d,...],...]
   methods: [],
+  autoCorrected: [],   // 隣接連続性で保守的に補正した点（methodはautoのまま）
+  paramDelta: 18, paramMinSeg: 3, paramMinGap: 3,
   searchLenPx: 0,
   selected: null,      // {i,k}
   label: "",
-  detectMode: "substrate",
+  detectMode: "multi",
   mode: "normal",      // normal | freq（膜厚頻度分布）
   paramSpacingPx: 45, paramSearchUm: 50,
   dragging: null,      // {i,k,moved}
@@ -593,8 +598,160 @@ function detectEdgeDispatch(basePt, normal, searchLenPx, smoothWindow, ratio){
   if (S.detectMode === "baseline") return detectEdgeAlongNormal(basePt, normal, searchLenPx, smoothWindow, ratio);
   return detectEdgeFromSubstrate(basePt, normal, searchLenPx, smoothWindow, ratio);
 }
+/* ---- v1.4.0 自動多区間検出 ----
+   垂線プロファイルを、探索遠端（母材側）の基準輝度を参照して「皮膜／母材」に分類する。
+   母材は明るいグレー、皮膜はそれより暗いグレーという関係を利用し、
+   ヒステリシス付き閾値（入りは強く Δ、戻りは緩く Δ×0.55）で区間化する。
+   最小区間長より短い区間はノイズとして除去し、最小ギャップ長より短い母材ギャップは
+   皮膜区間に吸収する。各区間の境界は近傍の勾配最大点で精密化する。
+   戻り値：boundaries 配列表現（segmentsFromBoundaries と互換）。
+   連続皮膜 [0,L] → [L] ／ 離散皮膜 [0,a],[b,c],[d,e] → [a,b,c,d,e] ／
+   基準線に接しない島のみ [s,e] → [0,s,e]（長さ0の先行区間でギャップを表現）。 */
+function refineBoundaryByGradient(profile, pos, windowR){
+  if (pos <= 0 || pos >= profile.length - 1) return pos;
+  var lo = Math.max(0, pos - windowR), hi = Math.min(profile.length - 2, pos + windowR);
+  var best = pos, bestV = -1;
+  for (var i = lo; i <= hi; i++){
+    var g = Math.abs(profile[i + 1] - profile[i]);
+    if (g > bestV){ bestV = g; best = i; }
+  }
+  return best + 1;
+}
+function detectMultiSegments(basePt, normal, searchLenPx, smoothWindow, opts){
+  var delta = (opts && opts.delta > 0) ? opts.delta : 18;
+  var minSeg = Math.max(1, (opts && opts.minSeg) || 3);
+  var minGap = Math.max(1, (opts && opts.minGap) || 3);
+  var profile = extractProfile(basePt, normal, searchLenPx, smoothWindow);
+  if (!profile || profile.length < 6) return [detectEdgeFromSubstrate(basePt, normal, searchLenPx, smoothWindow, 0.4)];
+  var n = profile.length;
+  var tailN = Math.max(3, Math.floor(n * 0.15));
+  var tail = [];
+  for (var t = n - tailN; t < n; t++) tail.push(profile[t]);
+  var subBase = medianOf(tail);
+  var deltaLow = delta * 0.55;
+  // ヒステリシス分類
+  var segs = [], inFilm = false, start = 0;
+  for (var i = 0; i < n; i++){
+    var darkness = subBase - profile[i];
+    if (!inFilm){
+      if (darkness >= delta){ inFilm = true; start = i; }
+    } else {
+      if (darkness < deltaLow){ segs.push([start, i]); inFilm = false; }
+    }
+  }
+  if (inFilm) segs.push([start, n]);
+  if (!segs.length) return [detectEdgeFromSubstrate(basePt, normal, searchLenPx, smoothWindow, 0.4)];
+  // 境界の精密化（勾配最大点へ寄せる。先頭が0の場合は基準線に固定）
+  var rw = Math.max(2, smoothWindow);
+  segs = segs.map(function(sg){
+    var s = sg[0] <= 0 ? 0 : refineBoundaryByGradient(profile, sg[0], rw);
+    var e = sg[1] >= n ? n - 1 : refineBoundaryByGradient(profile, sg[1], rw);
+    if (e <= s) e = sg[1];
+    return [s, e];
+  });
+  // 平滑化で広がって見える小さな異物を落とすため、生プロファイルでも検証する：
+  // 区間内で「母材より Δ 以上暗い」生画素が最小区間長に満たない区間は除去する
+  // （基準線に接する先頭区間は薄膜の可能性があるため、生画素が1つでもあれば保持）。
+  var rawProfile = extractProfile(basePt, normal, searchLenPx, 1) || profile;
+  segs = segs.filter(function(sg, idx){
+    var cnt = 0;
+    for (var d = sg[0]; d < sg[1] && d < rawProfile.length; d++) if (subBase - rawProfile[d] >= delta) cnt++;
+    if (cnt >= minSeg) return true;
+    return idx === 0 && sg[0] <= rw && cnt >= 1;
+  });
+  // ノイズ除去：短いギャップを吸収 → 短い区間を除去、を安定するまで繰り返す（最大3回）
+  for (var iter = 0; iter < 3; iter++){
+    var merged = [];
+    segs.forEach(function(sg){
+      if (merged.length && sg[0] - merged[merged.length - 1][1] < minGap){
+        merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], sg[1]);
+      } else merged.push([sg[0], sg[1]]);
+    });
+    var kept = merged.filter(function(sg){ return (sg[1] - sg[0]) >= minSeg; });
+    // 先頭区間が基準線に接している場合は、薄膜を落とさないよう長さ1以上あれば保持する
+    if (!kept.length && merged.length && merged[0][0] <= rw && (merged[0][1] - merged[0][0]) >= 1) kept = [merged[0]];
+    var changed = kept.length !== segs.length || merged.length !== segs.length;
+    segs = kept;
+    if (!changed || !segs.length) break;
+  }
+  if (!segs.length){
+    // 分類で拾えた区間がすべて最小区間長未満だった場合（母材内の小さな孤立異物など）は
+    // 勾配方式へフォールバックすると異物までを膜厚にしてしまうため、膜厚0として返す。
+    // 基準線に接する薄膜は上の保持条件で残っているので、ここに来るのは遠方の短い区間のみ。
+    return [0];
+  }
+  // boundaries 表現へ変換（単調増加を保証する）
+  var b = [], first = segs[0];
+  if (first[0] <= 1) b.push(first[1]);
+  else b.push(0, first[0], first[1]); // 基準線に接しない島のみ：長さ0の先行区間でギャップを表現
+  for (var k = 1; k < segs.length; k++){ b.push(segs[k][0], segs[k][1]); }
+  var mono = [];
+  b.forEach(function(v){ if (!mono.length || v > mono[mono.length - 1]) mono.push(v); });
+  if (segs[0][0] > 1 && mono[0] !== 0) mono = [0].concat(mono);
+  if (!mono.length) mono = [0];
+  return mono;
+}
+/* プロファイル上の根拠の強さ：皮膜区間の平均の暗さ（母材基準との差）。
+   連続性補正で「本当に膜厚が急変している」ケースを潰さないための弱さ判定に使う。 */
+function profileContrast(basePt, normal, searchLenPx, smoothWindow, boundaries){
+  var profile = extractProfile(basePt, normal, searchLenPx, smoothWindow);
+  if (!profile) return 0;
+  var n = profile.length;
+  var tailN = Math.max(3, Math.floor(n * 0.15)), tail = [];
+  for (var t = n - tailN; t < n; t++) tail.push(profile[t]);
+  var subBase = medianOf(tail);
+  var pairs = segmentsFromBoundaries(boundaries);
+  var sum = 0, cnt = 0;
+  pairs.forEach(function(pr){
+    for (var d = Math.max(0, Math.floor(pr[0])); d < Math.min(n, Math.ceil(pr[1])); d++){ sum += (subBase - profile[d]); cnt++; }
+  });
+  return cnt ? sum / cnt : 0;
+}
+/* 隣接垂線との連続性による保守的補正（頻度分布モード等の狭間隔向け）。
+   条件をすべて満たす場合だけ補正する：
+   (1) 両隣を含む近傍（±2本、自分を除く）の合計膜厚が互いにそろっている
+   (2) 自分だけが近傍中央値から大きく外れている（孤立した跳び）
+   (3) 自分のプロファイル上の根拠が弱い（皮膜区間の平均コントラストが閾値Δの1.3倍未満）
+   補正先は近傍中央値の合計膜厚を持つ、最も近い隣の区間パターンの複製とする。
+   補正した点は autoCorrected に記録し、method は auto のままにする。 */
+function applyContinuityCorrection(p){
+  S.autoCorrected = S.boundaries.map(function(){ return false; });
+  var n = S.boundaries.length;
+  if (n < 5) return;
+  var totals = S.boundaries.map(function(b){
+    var pairs = segmentsFromBoundaries(b), s = 0;
+    pairs.forEach(function(pr){ s += Math.abs(pr[1] - pr[0]); });
+    return s;
+  });
+  var origBounds = S.boundaries.map(function(b){ return b.slice(); });
+  var origTotals = totals.slice();
+  for (var i = 1; i < n - 1; i++){
+    var neighIdx = [i - 2, i - 1, i + 1, i + 2].filter(function(j){ return j >= 0 && j < n; });
+    if (neighIdx.length < 3) continue;
+    var neighTotals = neighIdx.map(function(j){ return origTotals[j]; });
+    var med = medianOf(neighTotals);
+    var nMax = Math.max.apply(null, neighTotals), nMin = Math.min.apply(null, neighTotals);
+    if (nMax - nMin > Math.max(6, med * 0.35)) continue; // (1) 近傍自体がばらつく場所は触らない
+    var dev = Math.abs(origTotals[i] - med);
+    if (dev <= Math.max(8, med * 0.55)) continue;          // (2) 孤立した大きな跳びのみ対象
+    var contrast = profileContrast(S.basePoints[i], S.normals[i], S.searchLenPx, p.smooth, origBounds[i]);
+    if (contrast >= p.delta * 1.3) continue;               // (3) 根拠が強い場合は本物の急変として保持
+    // 最も合計が中央値に近い隣の区間パターンを複製する
+    var bestJ = neighIdx[0], bestD = Infinity;
+    neighIdx.forEach(function(j){ var dd = Math.abs(origTotals[j] - med); if (dd < bestD){ bestD = dd; bestJ = j; } });
+    S.boundaries[i] = origBounds[bestJ].slice();
+    S.autoCorrected[i] = true;
+  }
+}
 function detectModeLabel(){
-  return S.detectMode === "baseline" ? "baseline-side (従来方式：基準線側から最初に閾値を超えた点)" : "substrate-side (母材側から逆向き走査：母材→皮膜の明度変化＋持続条件)";
+  if (S.detectMode === "baseline") return "baseline-side (従来方式：基準線側から最初に閾値を超えた点)";
+  if (S.detectMode === "multi") return "substrate-side-multi (母材側から検出＋自動多区間：母材輝度基準のヒステリシス分類＋最小区間／ギャップ長、境界は勾配最大で精密化)";
+  return "substrate-side (母材側から逆向き走査：母材→皮膜の明度変化＋持続条件)";
+}
+function detectMethodCode(){
+  if (S.detectMode === "baseline") return "baseline-side";
+  if (S.detectMode === "multi") return "substrate-side-multi";
+  return "substrate-side";
 }
 function segmentsFromBoundaries(boundaries){
   // 基準点 0 を含めて全体をソートする（境界点が基準線の反対側＝負の距離にある場合も正しく区間化するため）。
@@ -787,7 +944,7 @@ function loadFiles(files){
   });
 }
 /* ---- 複数画像の状態保持 ---- */
-var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","shape","pipeDiaMm","pipeRadiusPx","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","searchLenPx","selected","label","detectMode","mode","paramSpacingPx","paramSearchUm"];
+var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","shape","pipeDiaMm","pipeRadiusPx","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","autoCorrected","searchLenPx","selected","label","detectMode","mode","paramSpacingPx","paramSearchUm","paramDelta","paramMinSeg","paramMinGap"];
 function deepCopyMeasure(o){
   return {
     baseline: (o.baseline||[]).map(function(pt){ return pt.slice(); }),
@@ -798,6 +955,7 @@ function deepCopyMeasure(o){
     normals: (o.normals||[]).map(function(pt){ return pt.slice(); }),
     boundaries: (o.boundaries||[]).map(function(b){ return b.slice(); }),
     methods: (o.methods||[]).slice(),
+    autoCorrected: (o.autoCorrected||[]).slice(),
     arc: o.arc ? Object.assign({}, o.arc) : null,
     barBBox: o.barBBox ? Object.assign({}, o.barBBox) : null,
     selected: o.selected ? Object.assign({}, o.selected) : null,
@@ -815,6 +973,7 @@ function snapshotCurrent(){
   e.barPxInput = $("barPxInput").value; e.barUmInput = $("barUmInput").value;
   e.spacingInput = $("spacingInput").value; e.searchInput = $("searchInput").value;
   e.smoothInput = $("smoothInput").value; e.ratioInput = $("ratioInput").value;
+  e.deltaInput = $("deltaInput").value; e.minSegInput = $("minSegInput").value; e.minGapInput = $("minGapInput").value;
 }
 function restoreEntry(idx){
   var e = S.images[idx]; if (!e) return;
@@ -830,8 +989,11 @@ function restoreEntry(idx){
   if (e.searchInput != null) $("searchInput").value = e.searchInput;
   if (e.smoothInput != null) $("smoothInput").value = e.smoothInput;
   if (e.ratioInput != null) $("ratioInput").value = e.ratioInput;
+  if (e.deltaInput != null) $("deltaInput").value = e.deltaInput;
+  if (e.minSegInput != null) $("minSegInput").value = e.minSegInput;
+  if (e.minGapInput != null) $("minGapInput").value = e.minGapInput;
   document.querySelectorAll('input[name="mode"]').forEach(function(r){ r.checked = (r.value === (S.mode || "normal")); });
-  $("detectModeSelect").value = S.detectMode || "substrate";
+  $("detectModeSelect").value = S.detectMode || "multi";
   $("labelInput").value = S.label || "";
   $("fileName").textContent = S.fileName;
   $("emptyState").style.display = "none";
@@ -925,9 +1087,9 @@ function processImage(img, name){
   if (S.magnification in SCALE_REF) S.barUm = SCALE_REF[S.magnification];
   updateScaleUI(true);
   // 状態リセット（複数画像：現在の画像は関数冒頭で保存済み）
-  S.baseline = []; S.clickPoints = []; S.sidePoint = null; S.basePoints = []; S.boundaries = []; S.methods = []; S.selected = null;
+  S.baseline = []; S.clickPoints = []; S.sidePoint = null; S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = []; S.selected = null;
   S.label = S.stem;
-  S.detectMode = $("detectModeSelect").value || "substrate";
+  S.detectMode = $("detectModeSelect").value || "multi";
   var modeEl0 = document.querySelector('input[name="mode"]:checked');
   if (modeEl0) S.mode = modeEl0.value;
   $("fileName").textContent = name;
@@ -1136,7 +1298,7 @@ function updatePhaseUI(){
 }
 function startBaseline(){
   S.phase = "baseline"; S.baseline = []; S.clickPoints = []; S.arc = null; S.sidePoint = null; S.selected = null;
-  S.basePoints = []; S.boundaries = []; S.methods = [];
+  S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = [];
   $("resultCard").hidden = true;
   $("resultBar").hidden = true;
   updateShapeUI();
@@ -1183,17 +1345,21 @@ function confirmBaseline(){
 /* ---------------- 垂線生成＋自動検出 ---------------- */
 $("detectModeSelect").addEventListener("change", function(){ S.detectMode = this.value; });
 function params(){
-  S.detectMode = $("detectModeSelect").value || "substrate";
+  S.detectMode = $("detectModeSelect").value || "multi";
   var modeEl = document.querySelector('input[name="mode"]:checked');
   if (modeEl) S.mode = modeEl.value;
   var p = {
     spacing: Math.max(1, parseFloat($("spacingInput").value) || 45),
     searchUm: Math.max(1, parseFloat($("searchInput").value) || 50),
     smooth: Math.max(1, Math.round(parseFloat($("smoothInput").value) || 5)),
-    ratio: Math.min(1, Math.max(0.01, parseFloat($("ratioInput").value) || 0.4))
+    ratio: Math.min(1, Math.max(0.01, parseFloat($("ratioInput").value) || 0.4)),
+    delta: Math.min(120, Math.max(4, parseFloat(($("deltaInput") || {}).value) || 18)),
+    minSeg: Math.min(50, Math.max(1, Math.round(parseFloat(($("minSegInput") || {}).value) || 3))),
+    minGap: Math.min(50, Math.max(1, Math.round(parseFloat(($("minGapInput") || {}).value) || 3)))
   };
   S.paramSpacingPx = p.spacing;
   S.paramSearchUm = p.searchUm;
+  S.paramDelta = p.delta; S.paramMinSeg = p.minSeg; S.paramMinGap = p.minGap;
   return p;
 }
 function runDetection(){
@@ -1213,11 +1379,17 @@ function runDetection(){
     });
   }
   S.searchLenPx = p.searchUm / S.umPerPx;
-  S.boundaries = []; S.methods = [];
+  S.boundaries = []; S.methods = []; S.autoCorrected = [];
   for (var i = 0; i < S.basePoints.length; i++){
-    var d = detectEdgeDispatch(S.basePoints[i], S.normals[i], S.searchLenPx, p.smooth, p.ratio);
-    S.boundaries.push([d]); S.methods.push("auto");
+    if (S.detectMode === "multi"){
+      S.boundaries.push(detectMultiSegments(S.basePoints[i], S.normals[i], S.searchLenPx, p.smooth, p));
+    } else {
+      var d = detectEdgeDispatch(S.basePoints[i], S.normals[i], S.searchLenPx, p.smooth, p.ratio);
+      S.boundaries.push([d]);
+    }
+    S.methods.push("auto"); S.autoCorrected.push(false);
   }
+  applyContinuityCorrection(p);
   S.selected = null;
   updateResults();
 }
@@ -1386,13 +1558,15 @@ function updateResults(){
   $("stMin").textContent = mn.toFixed(2);
   $("stMax").textContent = mx.toFixed(2);
   var multi = lens.filter(function(l){ return l.nSeg > 1; }).length;
-  $("stMeta").textContent = "垂線 " + n + " 本" + (multi ? " ／ 複数区間（皮膜が途切れている）点：" + multi + " 件" : "") + " ／ 行をクリックすると画像でも選択できます";
+  var corr = (S.autoCorrected || []).filter(function(v){ return v; }).length;
+  $("stMeta").textContent = "垂線 " + n + " 本" + (multi ? " ／ 複数区間（皮膜が途切れている）点：" + multi + " 件" : "") + (corr ? " ／ 隣接連続性で補正した点：" + corr + " 件（methodはautoのまま、CSV末尾列 continuity_corrected=yes で記録）" : "") + " ／ 行をクリックすると画像でも選択できます";
   var tb = $("resultBody"); tb.innerHTML = "";
   var MAXROWS = 400; // 頻度分布モードで垂線が非常に多い場合でも表の描画が重くならないよう上限を設ける
   lens.slice(0, MAXROWS).forEach(function(l, i){
     var tr = document.createElement("tr");
     if (S.selected && S.selected.i === i) tr.className = "selrow";
-    tr.innerHTML = "<td>" + i + "</td><td>" + l.um.toFixed(3) + "</td><td>" + l.px.toFixed(2) + "</td><td>" + l.nSeg + "</td><td><span class='tag " + S.methods[i] + "'>" + S.methods[i] + "</span></td>";
+    var mlabel = S.methods[i] + ((S.autoCorrected && S.autoCorrected[i]) ? "（連続性補正）" : "");
+    tr.innerHTML = "<td>" + i + "</td><td>" + l.um.toFixed(3) + "</td><td>" + l.px.toFixed(2) + "</td><td>" + l.nSeg + "</td><td><span class='tag " + S.methods[i] + "'>" + mlabel + "</span></td>";
     tr.addEventListener("click", function(){
       S.selected = { i: i, k: 0 }; draw(); updateResults();
     });
@@ -1489,7 +1663,13 @@ function csvEscape(v){
   return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 }
 function csvHeader(){
-  return "point_index,base_x_px,base_y_px,length_px,length_um,n_segments,segments_px,method,scale_um_per_px,image_file,app_version,sample_shape,pipe_diameter_mm,detection_method,sample_label,measure_mode,spacing_px,spacing_um,search_length_um";
+  return "point_index,base_x_px,base_y_px,length_px,length_um,n_segments,segments_px,method,scale_um_per_px,image_file,app_version,sample_shape,pipe_diameter_mm,detection_method,sample_label,measure_mode,spacing_px,spacing_um,search_length_um,multi_delta,multi_min_seg_px,multi_min_gap_px,continuity_corrected";
+}
+function csvDetectCode(st){
+  if (st.detectMode === "baseline") return "baseline-side";
+  if (st.detectMode === "multi") return "substrate-side-multi";
+  if (st.detectMode === "substrate") return "substrate-side";
+  return "substrate-side-multi";
 }
 function csvRowsFor(st){
   // st: S 互換オブジェクト（basePoints/boundaries/methods/umPerPx/fileName/shape/pipeDiaMm/detectMode/label）
@@ -1505,11 +1685,15 @@ function csvRowsFor(st){
       px.toFixed(2), (px * st.umPerPx).toFixed(3), pairs.length,
       segStr, st.methods[i], st.umPerPx.toFixed(5), csvEscape(st.fileName),
       APP_VERSION, st.shape, (st.shape === "pipe" && st.pipeDiaMm) ? st.pipeDiaMm : "",
-      (st.detectMode === "baseline" ? "baseline-side" : "substrate-side"), csvEscape(st.label || ""),
+      csvDetectCode(st), csvEscape(st.label || ""),
       (st.mode === "freq" ? "frequency" : "normal"),
       st.paramSpacingPx != null ? st.paramSpacingPx : "",
       st.paramSpacingPx != null ? (st.paramSpacingPx * st.umPerPx).toFixed(3) : "",
-      st.paramSearchUm != null ? st.paramSearchUm : ""
+      st.paramSearchUm != null ? st.paramSearchUm : "",
+      st.paramDelta != null ? st.paramDelta : "",
+      st.paramMinSeg != null ? st.paramMinSeg : "",
+      st.paramMinGap != null ? st.paramMinGap : "",
+      (st.autoCorrected && st.autoCorrected[i]) ? "yes" : "no"
     ].join(","));
   }
   return rows;
@@ -1603,7 +1787,7 @@ $("pngBtn").addEventListener("click", function(){
     "試料形状：" + shapeLabel() + (S.shape === "pipe" ? (" ／ パイプ外径 " + (S.pipeDiaMm ? S.pipeDiaMm + " mm" : "未入力") + (S.arc ? (" ／ 基準円 半径 " + S.arc.r.toFixed(1) + " px・中心 (" + S.arc.cx.toFixed(1) + ", " + S.arc.cy.toFixed(1) + ")・残差RMS " + S.arc.rms.toFixed(2) + " px（半径固定の最小二乗フィット）") : "")) : "") + " ／ 基準線：黄色破線、垂線：緑=auto・赤=manual",
     st ? ("膜厚 平均 " + st.mean.toFixed(2) + " µm ± SD " + st.sd.toFixed(2) + " µm（最小 " + st.min.toFixed(2) + " ／ 最大 " + st.max.toFixed(2) + "、垂線 " + st.n + " 本）") : "膜厚：未測定",
     "測定モード：" + (S.mode === "freq" ? "膜厚頻度分布" : "通常測定") + " ／ 垂線間隔 " + (S.paramSpacingPx != null ? S.paramSpacingPx : "—") + " px（" + (S.paramSpacingPx != null ? (S.paramSpacingPx * S.umPerPx).toFixed(2) : "—") + " µm） ／ 最大探索長 " + (S.paramSearchUm != null ? S.paramSearchUm : "—") + " µm",
-    "検出方法：" + detectModeLabel() + "（輝度プロファイルを平滑化して判定、AI不使用）"
+    "検出方法：" + detectModeLabel() + "（輝度プロファイルを平滑化して判定、AI不使用）" + (S.detectMode === "multi" ? (" ／ 多区間パラメータ Δ=" + (S.paramDelta != null ? S.paramDelta : "—") + "・最小区間 " + (S.paramMinSeg != null ? S.paramMinSeg : "—") + "px・最小ギャップ " + (S.paramMinGap != null ? S.paramMinGap : "—") + "px") : "") + (((S.autoCorrected || []).some(function(v){ return v; })) ? " ／ 隣接連続性補正あり" : "")
   ];
   lines.forEach(function(ln, idx){
     octx.font = idx === 0 ? "bold 21px sans-serif" : "19px sans-serif";
