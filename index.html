@@ -206,7 +206,7 @@
 <div class="layout">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.5.0 ・ 2026-12-12</span>
+    <span class="ver" id="verBadge">v1.5.1 ・ 2026-12-12</span>
     <div class="filebox">
       <label class="file-label">📂 画像を開く（複数可）<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -233,6 +233,8 @@
           <button class="tbtn" id="scaleToggleBtn" title="スケールバーのチップ表示／非表示を切り替えます">スケール表示：ON</button>
           <button class="tbtn" id="undoBtn" disabled>↩ 1点戻す (U)</button>
           <button class="tbtn primary" id="confirmBtn" disabled>確定 (Enter)</button>
+          <button class="tbtn danger" id="deletePointBtn" disabled hidden title="選択中の境界点だけを削除します（足点は削除できません）。Delete／Backspaceキーでも削除できます">選択中の点を削除 (Del)</button>
+          <button class="tbtn" id="undoEditBtn" disabled hidden title="直前の点編集（削除・移動・追加）を取り消します">↩ 元に戻す (Ctrl+Z)</button>
           <button class="tbtn danger" id="restartBtn" disabled>最初からやり直し</button>
         </div>
       </div>
@@ -242,7 +244,7 @@
           <div class="big">ここにSEM断面画像をドロップ</div>
           <p>読み込むと、下部の黒帯（情報帯）からスケールバーを自動検出し、µm換算を行います。そのあと基準線をクリックで指定します。</p>
         </div>
-        <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 右クリック：断続皮膜の区間追加</div>
+        <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 右クリック：断続皮膜の区間追加 ／ 点を選択して Delete で削除 ／ Ctrl+Z で元に戻す</div>
         <div class="scale-chip-wrap" id="scaleChipWrap" hidden>
           <button type="button" class="scale-chip" id="scaleChip" aria-expanded="false" title="クリックでスケールバーの拡大図を表示／非表示"><span class="dot" aria-hidden="true"></span><span id="scaleChipText">スケールバー —</span><span class="chev" aria-hidden="true">詳細 ▾</span></button>
           <div class="scale-popup" id="scalePopup" hidden>
@@ -378,6 +380,7 @@
           <li><b>手順4：</b>境界点を直接<b>ドラッグ＆ドロップ</b>で移動できます。移動はその点の<b>垂線方向だけ</b>に拘束され、マウスを横に動かしても点は垂線から外れません。クリックで選択（黄色）→ 別の場所をクリック、でも移動できます（クリック位置は垂線へ射影されます）。選択中は<b>矢印キー</b>で垂線方向の距離を調整できます（上／右で＋1px、下／左で−1px、<kbd>Shift</kbd>＋矢印で10px）。</li>
           <li>基準線上の<b>足点は移動できません</b>（クリックはその垂線を選択するだけです）。境界点は<b>基準線を越えて反対側へも</b>ドラッグできます（膜厚は区間の長さの合計として計算されます）。</li>
           <li>皮膜が途切れている箇所は、点を選択中に<b>右クリック</b>で境界点を追加すると、区間が交互に合計されます。</li>
+          <li><b>点の削除：</b>消したい境界点を選択して <kbd>Delete</kbd>／<kbd>Backspace</kbd> を押すか、ツールバーの「選択中の点を削除」ボタンを押してください。その点だけが消え、残りの点で区間と膜厚が再計算されます。点を全部消した垂線は膜厚0（区間なし）になります。基準線上の足点は削除できません。誤って消した場合は <kbd>Ctrl</kbd>＋<kbd>Z</kbd>（Macは <kbd>Cmd</kbd>＋<kbd>Z</kbd>）または「元に戻す」ボタンで、直前の削除・移動・追加を取り消せます（履歴は最大50件）。</li>
           <li><kbd>Esc</kbd>で選択解除。<b>トラックパッド：</b>二本指スクロールは画面移動（パン）で、拡大縮小はしません。ピンチ操作（または <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイール）だけが段階ズーム（1.25倍刻み、アニメーションなし）です。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を押して「スクロール：ズーム」に切り替えてください。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも画面を移動できます。</li>
           <li><b>スケールバー確認：</b>画面右上の小さなチップ（例「スケールバー 53px = 10µm」）が常時表示です。チップをクリックしたときだけ情報帯の拡大図（検出枠つき）が小さく表示され、×ボタンや再クリックで閉じられます。チップ自体はツールバーの「スケール表示」ボタンで表示／非表示を切り替えられます。</li>
         </ul>
@@ -385,7 +388,7 @@
       </div>
     </aside>
   </div>
-  <footer>検出方式は3通りから選べます。既定の「母材側から検出＋自動多区間」（v1.4.0、substrate-side-multi）は、垂線プロファイルを探索遠端の母材輝度を基準に皮膜／母材へ分類し（ヒステリシス付き閾値 Δ、戻りは Δ×0.55）、最小区間長より短い区間と最小ギャップ長より短いギャップを除去・吸収して、離散的な皮膜の島も複数区間として自動検出します。境界は勾配最大点で精密化します。あわせて、近傍の中央値から孤立して大きく外れ、かつプロファイル上の根拠が弱い点だけを隣接パターンで置き換える保守的な連続性補正を行います（補正点は結果欄とCSV末尾列 continuity_corrected で分かります）。従来の単一境界方式（母材側／基準線側）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.4.0（2026-12-12）</span> はCSVと注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。v1.3.1では、境界点の移動（ドラッグ／クリック／矢印キー）をその点の垂線方向だけに拘束し（マウス位置・クリック位置は垂線へ射影され、横方向にはずれません）、矢印キーは上／右で距離＋・下／左で距離−として扱うようにしました。基準線上の足点は移動不可とし、クリックはその垂線の選択のみ行います。v1.5.0では、保存を1つの「保存」ボタンに統一しました。押すと①保存先フォルダの選択（選択済みの場合はそのフォルダが表示され、変更も可能。フォルダ直接保存に未対応のブラウザではダウンロードフォルダに保存される旨を明示）→②保存項目のチェック（測定CSV／注釈PNG、膜厚頻度分布モードのときはヒストグラムCSV／ヒストグラム画像PNGも。初期状態は全てチェックONで、不要なものだけ外す）→チェックした項目だけをまとめて保存、という流れになります。複数画像を読み込んでいる場合は、対象を「この画像のみ／測定済みの全画像」から選べます（初期状態はこの画像のみ）。</footer>
+  <footer>検出方式は3通りから選べます。既定の「母材側から検出＋自動多区間」（v1.4.0、substrate-side-multi）は、垂線プロファイルを探索遠端の母材輝度を基準に皮膜／母材へ分類し（ヒステリシス付き閾値 Δ、戻りは Δ×0.55）、最小区間長より短い区間と最小ギャップ長より短いギャップを除去・吸収して、離散的な皮膜の島も複数区間として自動検出します。境界は勾配最大点で精密化します。あわせて、近傍の中央値から孤立して大きく外れ、かつプロファイル上の根拠が弱い点だけを隣接パターンで置き換える保守的な連続性補正を行います（補正点は結果欄とCSV末尾列 continuity_corrected で分かります）。従来の単一境界方式（母材側／基準線側）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.4.0（2026-12-12）</span> はCSVと注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。v1.3.1では、境界点の移動（ドラッグ／クリック／矢印キー）をその点の垂線方向だけに拘束し（マウス位置・クリック位置は垂線へ射影され、横方向にはずれません）、矢印キーは上／右で距離＋・下／左で距離−として扱うようにしました。基準線上の足点は移動不可とし、クリックはその垂線の選択のみ行います。v1.5.0では、保存を1つの「保存」ボタンに統一しました。押すと①保存先フォルダの選択（選択済みの場合はそのフォルダが表示され、変更も可能。フォルダ直接保存に未対応のブラウザではダウンロードフォルダに保存される旨を明示）→②保存項目のチェック（測定CSV／注釈PNG、膜厚頻度分布モードのときはヒストグラムCSV／ヒストグラム画像PNGも。初期状態は全てチェックONで、不要なものだけ外す）→チェックした項目だけをまとめて保存、という流れになります。複数画像を読み込んでいる場合は、対象を「この画像のみ／測定済みの全画像」から選べます（初期状態はこの画像のみ）。v1.5.1では、垂線上の境界点を削除できるようにしました。点を選択して Delete／Backspace キーまたは「選択中の点を削除」ボタンでその点だけを削除でき、残りの点で区間・膜厚・統計・ヒストグラムを再計算します（全点削除時は膜厚0・区間数0としてCSVにも記録されます）。足点は削除対象外です。あわせて点編集（削除・移動・追加）の履歴を最大50件保持し、Ctrl+Z／Cmd+Z または「元に戻す」ボタンで取り消せるようにしました。</footer>
 </div>
 
 <!-- v1.5.0 保存モーダル：①フォルダ選択 → ②保存項目チェック → ③結果 -->
@@ -446,7 +449,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.5.0";
+var APP_VERSION = "v1.5.1";
 var APP_VERSION_DATE = "2026-12-12";
 
 var S = {
@@ -480,6 +483,8 @@ var S = {
   paramSpacingPx: 45, paramSearchUm: 50,
   dragging: null,      // {i,k,moved}
   dragMoved: false,
+  history: [],         // v1.5.1 点編集（削除・移動・追加）の Undo 履歴（最大50件）
+  dragStartSnapshot: null,
   images: [],          // 複数画像の状態保持
   curIdx: -1,
   dirName: "",
@@ -1050,6 +1055,7 @@ function snapshotCurrent(){
 function restoreEntry(idx){
   var e = S.images[idx]; if (!e) return;
   S.curIdx = idx;
+  S.history = []; S.dragStartSnapshot = null;
   var dc = deepCopyMeasure(e);
   SNAP_KEYS.forEach(function(k){ if (!(k in dc)) S[k] = e[k]; });
   Object.keys(dc).forEach(function(k){ S[k] = dc[k]; });
@@ -1159,7 +1165,7 @@ function processImage(img, name){
   if (S.magnification in SCALE_REF) S.barUm = SCALE_REF[S.magnification];
   updateScaleUI(true);
   // 状態リセット（複数画像：現在の画像は関数冒頭で保存済み）
-  S.baseline = []; S.clickPoints = []; S.sidePoint = null; S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = []; S.selected = null;
+  S.baseline = []; S.clickPoints = []; S.sidePoint = null; S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = []; S.selected = null; S.history = []; S.dragStartSnapshot = null;
   S.label = S.stem;
   S.detectMode = $("detectModeSelect").value || "multi";
   var modeEl0 = document.querySelector('input[name="mode"]:checked');
@@ -1362,15 +1368,16 @@ function updatePhaseUI(){
     ub.disabled = false; ub.textContent = "↩ 基準線に戻る";
   } else if (S.phase === "correct"){
     setSteps(3);
-    setMsg("手順4：検出結果の確認・修正", "境界点はドラッグ／クリック／矢印キーで垂線方向にだけ移動できます（横方向にはずれません）。基準線上の足点は移動できず、クリックで垂線の選択のみ行います。皮膜が途中で途切れている（非連続な）場合は、点を選択した状態で垂線上の境界位置を右クリックすると区間を追加できます。膜厚は各区間の合計になります");
+    setMsg("手順4：検出結果の確認・修正", "境界点はドラッグ／クリック／矢印キーで垂線方向にだけ移動できます（横方向にはずれません）。基準線上の足点は移動できず、クリックで垂線の選択のみ行います。皮膜が途中で途切れている（非連続な）場合は、点を選択した状態で垂線上の境界位置を右クリックすると区間を追加できます。膜厚は各区間の合計になります。不要な境界点は、点を選択して Delete／Backspace キーまたは「選択中の点を削除」ボタンで削除できます（足点は削除できません）。誤って消した場合は Ctrl+Z（Cmd+Z）または「元に戻す」ボタンで取り消せます");
     ub.style.display = "none"; cb.style.display = "none";
   }
+  updateEditButtons();
   $("redetectBtn").disabled = S.phase !== "correct";
   updateSpacingInfo();
 }
 function startBaseline(){
   S.phase = "baseline"; S.baseline = []; S.clickPoints = []; S.arc = null; S.sidePoint = null; S.selected = null;
-  S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = [];
+  S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = []; S.history = []; S.dragStartSnapshot = null;
   $("resultCard").hidden = true;
   $("resultBar").hidden = true;
   updateShapeUI();
@@ -1463,6 +1470,7 @@ function runDetection(){
   }
   applyContinuityCorrection(p);
   S.selected = null;
+  S.history = []; S.dragStartSnapshot = null;
   updateResults();
 }
 $("redetectBtn").addEventListener("click", function(){
@@ -1709,7 +1717,7 @@ function updateResults(){
     var mlabel = S.methods[i] + ((S.autoCorrected && S.autoCorrected[i]) ? "（連続性補正）" : "");
     tr.innerHTML = "<td>" + i + "</td><td>" + l.um.toFixed(3) + "</td><td>" + l.px.toFixed(2) + "</td><td>" + l.nSeg + "</td><td><span class='tag " + S.methods[i] + "'>" + mlabel + "</span></td>";
     tr.addEventListener("click", function(){
-      S.selected = { i: i, k: 0 }; draw(); updateResults();
+      S.selected = { i: i, k: (S.boundaries[i] && S.boundaries[i].length) ? 0 : -1 }; draw(); updateResults();
     });
     tb.appendChild(tr);
   });
@@ -1724,6 +1732,7 @@ function updateResults(){
   $("rbSd").textContent = sd.toFixed(2);
   $("rbSub").textContent = "最小 " + mn.toFixed(2) + " ／ 最大 " + mx.toFixed(2) + " µm ・ 垂線 " + n + " 本" + (S.mode === "freq" ? " ・ 膜厚頻度分布モード" : "");
   drawHistogram();
+  updateEditButtons();
   if (S.images.length){ snapshotCurrent(); renderImageList(); }
 }
 
@@ -2253,6 +2262,79 @@ function movePointByDistance(i, k, delta){
   S.boundaries[i][k] = Math.min(Math.max(S.boundaries[i][k] + delta, lo), hi);
   S.methods[i] = "manual";
 }
+/* ---- v1.5.1 点の削除と Undo（点編集履歴） ----
+   履歴は boundaries / methods / autoCorrected / selected のスナップショットを最大50件保持する。
+   削除・移動・追加の直前の状態を積み、Ctrl+Z／「元に戻す」で復元する。
+   足点（k === -1）は削除・移動の対象にしない。垂線そのものは削除しない。 */
+function snapshotEditState(){
+  return {
+    boundaries: S.boundaries.map(function(b){ return b.slice(); }),
+    methods: S.methods.slice(),
+    autoCorrected: (S.autoCorrected || []).slice(),
+    selected: S.selected ? { i: S.selected.i, k: S.selected.k } : null
+  };
+}
+function snapshotsEqual(a, b){
+  if (!a || !b) return false;
+  return JSON.stringify(a.boundaries) === JSON.stringify(b.boundaries) && JSON.stringify(a.methods) === JSON.stringify(b.methods);
+}
+function pushHistorySnapshot(snap){
+  if (!snap) return;
+  if (S.history.length && snapshotsEqual(S.history[S.history.length - 1], snap)) return;
+  S.history.push(snap);
+  if (S.history.length > 50) S.history.shift();
+  updateEditButtons();
+}
+function pushHistory(){ pushHistorySnapshot(snapshotEditState()); }
+function clearHistory(){ S.history = []; S.dragStartSnapshot = null; updateEditButtons(); }
+function updateEditButtons(){
+  var delBtn = document.getElementById("deletePointBtn");
+  var undoBtn2 = document.getElementById("undoEditBtn");
+  if (!delBtn || !undoBtn2) return;
+  var inCorrect = S.phase === "correct";
+  delBtn.hidden = !inCorrect;
+  undoBtn2.hidden = !inCorrect;
+  var canDelete = inCorrect && !!S.selected && S.selected.k !== -1 && S.boundaries[S.selected.i] && S.selected.k >= 0 && S.selected.k < S.boundaries[S.selected.i].length;
+  delBtn.disabled = !canDelete;
+  undoBtn2.disabled = !(inCorrect && S.history && S.history.length);
+}
+function deleteSelectedPoint(){
+  if (S.phase !== "correct" || !S.selected) return false;
+  var i = S.selected.i, k = S.selected.k;
+  if (k === -1) return false; // 足点は削除対象にしない
+  if (!S.boundaries[i] || k < 0 || k >= S.boundaries[i].length) return false;
+  pushHistory();
+  S.boundaries[i].splice(k, 1);
+  // 残りの点で区間を再構成する：boundaries はソート済みの距離配列で、
+  // segmentsFromBoundaries が [0] と交互に組むため、削除後の配列そのままが新しい区間になる。
+  // 全点を消した場合は空配列となり、膜厚0・区間数0（n_segments=0）として扱われる。
+  S.methods[i] = "manual";
+  if (S.autoCorrected) S.autoCorrected[i] = false;
+  if (S.boundaries[i].length){
+    S.selected = { i: i, k: Math.min(k, S.boundaries[i].length - 1) };
+  } else {
+    S.selected = null;
+  }
+  updateResults(); draw(); updateEditButtons();
+  if (typeof renderImageListSafe === "function") renderImageListSafe();
+  return true;
+}
+function undoEdit(){
+  if (S.phase !== "correct" || !S.history || !S.history.length) return false;
+  var snap = S.history.pop();
+  S.boundaries = snap.boundaries.map(function(b){ return b.slice(); });
+  S.methods = snap.methods.slice();
+  S.autoCorrected = snap.autoCorrected ? snap.autoCorrected.slice() : S.boundaries.map(function(){ return false; });
+  S.selected = snap.selected ? { i: snap.selected.i, k: snap.selected.k } : null;
+  // 復元した選択が現在の boundaries の範囲外なら補正する
+  if (S.selected && S.selected.k !== -1){
+    var bb = S.boundaries[S.selected.i];
+    if (!bb || S.selected.k >= bb.length) S.selected = bb && bb.length ? { i: S.selected.i, k: bb.length - 1 } : null;
+  }
+  updateResults(); draw(); updateEditButtons();
+  if (typeof renderImageListSafe === "function") renderImageListSafe();
+  return true;
+}
 canvas.addEventListener("mousedown", function(ev){
   if (!S.grayCanvas) return;
   if (ev.button === 1 || S.spaceDown){
@@ -2270,6 +2352,7 @@ canvas.addEventListener("mousedown", function(ev){
       if (hit.sel.k !== -1){
         // 境界点のみドラッグ開始（移動は movePointTo が垂線方向だけに拘束する）
         S.dragging = { i: hit.sel.i, k: hit.sel.k };
+        S.dragStartSnapshot = snapshotEditState();
         canvas.style.cursor = "move";
       } else {
         // 足点（基準線上の点）は移動不可：選択のみ行い、ドラッグは開始しない
@@ -2309,8 +2392,15 @@ canvas.addEventListener("mousemove", function(ev){
 });
 window.addEventListener("mouseup", function(){
   if (S.dragging){
+    var wasDrag = S.dragging;
     S.dragging = null;
     canvas.style.cursor = "crosshair";
+    // ドラッグで実際に動いた場合だけ、ドラッグ開始前の状態を Undo 履歴へ積む
+    if (S.dragMoved && S.dragStartSnapshot && !snapshotsEqual(S.dragStartSnapshot, snapshotEditState())){
+      // 選択はドラッグ開始時点ではなく現在のものを履歴の復元先に含めないよう、開始スナップショットをそのまま使う
+      pushHistorySnapshot(S.dragStartSnapshot);
+    }
+    S.dragStartSnapshot = null;
     updateResults(); draw(); renderImageListSafe();
   }
   if (S.panning){ S.panning = false; S.panStart = null; canvas.style.cursor = "crosshair"; }
@@ -2347,6 +2437,7 @@ canvas.addEventListener("contextmenu", function(ev){
   var v = [p[0] - S.basePoints[i][0], p[1] - S.basePoints[i][1]];
   var nd = v[0]*S.normals[i][0] + v[1]*S.normals[i][1];
   nd = Math.min(Math.max(nd, -S.searchLenPx), S.searchLenPx);
+  pushHistory();
   S.boundaries[i].push(nd);
   S.boundaries[i].sort(function(a,b){ return a-b; });
   S.methods[i] = "manual";
@@ -2379,6 +2470,7 @@ function handleCorrectClick(clickPt, button){
     var cur = pointPos(S.selected.i, S.selected.k);
     var ddx = cur[0]-clickPt[0], ddy = cur[1]-clickPt[1];
     if (Math.sqrt(ddx*ddx + ddy*ddy) * S.view.scale < 3) return;
+    pushHistory();
     movePointTo(S.selected.i, S.selected.k, clickPt);
     S.selected = null;
     updateResults(); draw(); renderImageListSafe();
@@ -2447,10 +2539,26 @@ $("scalePopupClose").addEventListener("click", function(ev){
   S.scalePopupOpen = false;
   updateScaleOverlay();
 });
+$("deletePointBtn").addEventListener("click", function(){ deleteSelectedPoint(); });
+$("undoEditBtn").addEventListener("click", function(){ undoEdit(); });
 
 /* ---------------- キーボード ---------------- */
 window.addEventListener("keydown", function(ev){
   if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT")) return;
+  if (!$("saveModal").hidden) return;
+  // v1.5.1：Ctrl+Z / Cmd+Z で直前の点編集（削除・移動・追加）を取り消す
+  if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (ev.key === "z" || ev.key === "Z") && S.phase === "correct"){
+    ev.preventDefault();
+    undoEdit();
+    return;
+  }
+  // v1.5.1：Delete / Backspace で選択中の境界点だけを削除する（足点は対象外）
+  if ((ev.key === "Delete" || ev.key === "Backspace") && S.phase === "correct" && S.selected){
+    if (S.selected.k === -1) return;
+    ev.preventDefault();
+    deleteSelectedPoint();
+    return;
+  }
   if (ev.key && ev.key.indexOf("Arrow") === 0 && S.phase === "correct" && S.selected){
     ev.preventDefault();
     // v1.3.1：矢印キーは画面の上下左右ではなく、垂線方向の距離の増減として扱う。
@@ -2459,6 +2567,7 @@ window.addEventListener("keydown", function(ev){
     if (S.selected.k === -1) return;
     var step = ev.shiftKey ? 10 : 1;
     var delta = (ev.key === "ArrowUp" || ev.key === "ArrowRight") ? step : -step;
+    pushHistory();
     movePointByDistance(S.selected.i, S.selected.k, delta);
     updateResults(); draw();
     return;
