@@ -55,13 +55,31 @@
   .step.active .num{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   .step.done{color:var(--ink2)}
   .step.done .num{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  /* ---- v1.6.1: ステップ直下の「今やること」全幅バー ---- */
+  .nowbar{background:var(--accent-soft);border-bottom:1px solid var(--accent);padding:8px 16px;font-size:13.5px;font-weight:700;color:var(--ink);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .nowbar .nowbar-tag{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:1px 8px;white-space:nowrap;flex:none}
+  .nowbar #stageMsg{min-width:0}
+  .nowbar #stageMsg span{font-weight:500;color:var(--ink2);font-size:12.5px;margin-left:8px}
   /* ---- main ---- */
   .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:14px;padding:14px 16px;align-items:start;max-width:1560px;width:100%;margin:0 auto}
-  @media (max-width:920px){ .main{grid-template-columns:1fr} }
+  /* ---- v1.6.1: 測定結果（詳細）は画像の下・左カラムに配置 ---- */
+  .stage-card{grid-column:1;grid-row:1}
+  .side{grid-column:2;grid-row:1/span 2}
+  .below-results{grid-column:1;grid-row:2;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;min-width:0}
+  .below-results[hidden]{display:none}
+  .below-results h2{font-size:13px;font-weight:800;margin:0 0 10px;letter-spacing:.04em;display:flex;align-items:center;gap:7px}
+  .below-results h2::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--accent);flex:none}
+  .below-results .stats{grid-template-columns:repeat(4,1fr)}
+  .below-results .tablewrap{max-height:340px}
+  @media (max-width:920px){
+    .main{grid-template-columns:1fr}
+    .stage-card{grid-column:1;grid-row:1}
+    .below-results{grid-column:1;grid-row:2}
+    .side{grid-column:1;grid-row:3}
+    .below-results .stats{grid-template-columns:1fr 1fr}
+  }
   .stage-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
   .stage-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
-  .stage-head .msg{font-size:13.5px;font-weight:700;flex:1;min-width:200px}
-  .stage-head .msg span{font-weight:500;color:var(--ink2);font-size:12.5px;display:block}
   .toolbar{display:flex;flex-wrap:wrap;gap:6px}
   .tbtn{background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:7px;font-size:12.5px;font-weight:600;padding:0 11px;min-height:36px}
   .tbtn:hover{border-color:var(--accent);color:var(--accent)}
@@ -206,7 +224,7 @@
 <div class="layout">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.6.0 ・ 2026-12-12</span>
+    <span class="ver" id="verBadge">v1.6.1 ・ 2026-12-12</span>
     <div class="filebox">
       <label class="file-label">📂 画像を開く（複数可）<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -221,10 +239,11 @@
     <div class="step" id="step3"><span class="num">4</span>確認・修正と結果</div>
   </nav>
 
+  <div class="nowbar" role="status" aria-live="polite"><span class="nowbar-tag">今やること</span><span id="stageMsg">画像を開く（複数可）</span></div>
+
   <div class="main">
     <section class="stage-card">
       <div class="stage-head">
-        <div class="msg" id="stageMsg">画像をアップロードしてね（複数可）</div>
         <div class="toolbar">
           <button class="tbtn" id="zoomOutBtn" title="縮小">－</button>
           <button class="tbtn" id="zoomFitBtn">全体表示</button>
@@ -265,10 +284,35 @@
       </div>
     </section>
 
+    <!-- v1.6.1 測定結果（詳細）：画像の下・左カラムに常時表示（折りたたみに隠さない） -->
+    <section class="below-results" id="belowResults" hidden>
+      <h2>測定結果</h2>
+      <div id="histWrap" hidden>
+        <h3 class="subh" style="margin-top:0">膜厚の頻度分布（ヒストグラム）</h3>
+        <canvas id="histCanvas" style="width:100%;height:200px;display:block"></canvas>
+        <div class="row2" style="margin-top:6px;max-width:520px">
+          <div class="field" style="margin:0"><label for="binWidthInput">ビン幅（µm）</label><input type="number" id="binWidthInput" value="2" min="0.1" step="any"></div>
+          <div class="field" style="margin:0"><label for="histUnitSelect">縦軸</label><select id="histUnitSelect"><option value="count">頻度（本数）</option><option value="percent">割合（%）</option></select></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">平均膜厚</div><div class="v"><span id="stMean">—</span> <small>µm</small></div></div>
+        <div class="stat"><div class="k">標準偏差</div><div class="v"><span id="stSd">—</span> <small>µm</small></div></div>
+        <div class="stat"><div class="k">最小</div><div class="v"><span id="stMin">—</span> <small>µm</small></div></div>
+        <div class="stat"><div class="k">最大</div><div class="v"><span id="stMax">—</span> <small>µm</small></div></div>
+      </div>
+      <p style="font-size:12px;color:var(--ink2);margin:9px 0" id="stMeta"></p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>膜厚 (µm)</th><th>膜厚 (px)</th><th>区間数</th><th>方法</th></tr></thead>
+        <tbody id="resultBody"></tbody>
+      </table></div>
+      <div class="savestatus" id="saveStatus" role="status"></div>
+    </section>
+
     <aside class="side">
       <div class="resultbar" id="resultBar" hidden>
         <div class="rb-stats"><span class="rb-main">平均 <b id="rbMean">—</b> µm ± SD <b id="rbSd">—</b></span><br><span id="rbSub">—</span></div>
-        <div class="rb-btns"><button class="tbtn primary" id="saveBtnTop">保存</button></div>
+        <div class="rb-btns"><button class="tbtn primary" id="saveBtnTop" title="保存先フォルダと保存するもの（測定CSV／注釈PNG／頻度分布ではヒストグラムも）を選んで保存します">保存</button></div>
       </div>
       <div class="card acc closed" id="imageListCard" hidden>
         <button type="button" class="acc-head">読み込み画像（クリックで切替）<span class="chev" aria-hidden="true">▾</span></button>
@@ -290,7 +334,7 @@
           <dl class="kv"><dt>基準円の半径</dt><dd><span class="mono" id="kvRadius">—</span><details class="mini-det"><summary>計算の詳細</summary><span class="mono" id="kvRadiusDetail">—</span></details></dd><dt>円弧フィット</dt><dd id="kvArcFit">未実施</dd></dl>
         </div>
         <p class="hint" style="font-size:11px;color:var(--ink3);margin:8px 0 0" id="shapeHint">板状：母材端面の両端を2点クリックすると直線として自動確定します。</p>
-        <p class="hint" style="font-size:11px;color:var(--ink3);margin:6px 0 0">試料形状とパイプ外径だけをこのブラウザに保存し（localStorage）、次の画像・次回起動でも使います。保存されるのはこの設定のみで、測定データは保存されません。画像を読み込むたびに、形状の確認画面が出ます。</p>
+        <p class="hint" style="font-size:11px;color:var(--ink3);margin:6px 0 0">試料形状・パイプ外径・測定モードだけをこのブラウザに保存し（localStorage）、次の画像・次回起動でも使います。保存されるのはこの設定のみで、測定データは保存されません。画像を読み込むたびに、形状の確認画面が出ます。</p>
         <div class="alert warn" id="shapeStaleBox" hidden style="margin:10px 0 0"><b>形状／外径の変更が未反映です</b><span id="shapeStaleText"></span><button type="button" class="btn" id="shapeRefitBtn" style="margin-top:8px">再フィットする</button></div>
         <button type="button" class="mini-toggle" id="step2HelpToggle" aria-expanded="false">ステップ2のやり方を表示 ▾</button>
         <div class="step2help" id="step2Help" hidden></div>
@@ -323,7 +367,7 @@
             <label><input type="radio" name="mode" value="normal" checked>通常測定<small>垂線間隔 45px</small></label>
             <label><input type="radio" name="mode" value="freq">膜厚頻度分布<small>垂線間隔 5px（密）</small></label>
           </div>
-          <div class="hint">基準線の確定後、皮膜側をクリックする前にここでモードを選んでください。モードで垂線間隔のプリセットが切り替わります（間隔は下で自由に変更できます）。頻度分布モードでは、結果に膜厚ヒストグラムが表示されます。</div>
+          <div class="hint">基準線確定直後のポップアップでも選択可能。モードで垂線間隔のプリセット切替（間隔は下で変更可能）。頻度分布モードでは結果に膜厚ヒストグラム表示。</div>
         </div>
         <div class="row2">
           <div class="field" style="grid-column:1/-1"><label for="detectModeSelect">初期検出の方式</label><select id="detectModeSelect"><option value="multi" selected>母材側から検出＋自動多区間（推奨・v1.4.0）：母材輝度を基準に皮膜／母材を分類し、離散的な皮膜の島も複数区間として自動検出する</option><option value="substrate">母材側から検出（単一境界）：探索範囲の遠端＝母材から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を境界にする</option><option value="baseline">従来方式：基準線側から最初に閾値を超えた点</option></select><div class="hint">皮膜が垂線上で途切れている（離散的・島状）場合は「自動多区間」が有効で、手動の右クリック区間追加を減らせます。方式はCSV・注釈画像に記録されます（自動多区間＝substrate-side-multi）。</div></div>
@@ -343,42 +387,14 @@
         </div>
       </div>
 
-      <div class="card acc closed" id="resultCard" hidden>
-        <button type="button" class="acc-head">測定結果（詳細）<span class="chev" aria-hidden="true">▾</span></button>
-        <div class="acc-body">
-        <div class="stats">
-          <div class="stat"><div class="k">平均膜厚</div><div class="v"><span id="stMean">—</span> <small>µm</small></div></div>
-          <div class="stat"><div class="k">標準偏差</div><div class="v"><span id="stSd">—</span> <small>µm</small></div></div>
-          <div class="stat"><div class="k">最小</div><div class="v"><span id="stMin">—</span> <small>µm</small></div></div>
-          <div class="stat"><div class="k">最大</div><div class="v"><span id="stMax">—</span> <small>µm</small></div></div>
-        </div>
-        <p style="font-size:12px;color:var(--ink2);margin:9px 0" id="stMeta"></p>
-        <div id="histWrap" hidden>
-          <h3 class="subh">膜厚の頻度分布（ヒストグラム）</h3>
-          <canvas id="histCanvas" style="width:100%;height:180px;display:block"></canvas>
-          <div class="row2" style="margin-top:6px">
-            <div class="field" style="margin:0"><label for="binWidthInput">ビン幅（µm）</label><input type="number" id="binWidthInput" value="2" min="0.1" step="any"></div>
-            <div class="field" style="margin:0"><label for="histUnitSelect">縦軸</label><select id="histUnitSelect"><option value="count">頻度（本数）</option><option value="percent">割合（%）</option></select></div>
-          </div>
-        </div>
-        <div class="tablewrap"><table>
-          <thead><tr><th>#</th><th>膜厚 (µm)</th><th>膜厚 (px)</th><th>区間数</th><th>方法</th></tr></thead>
-          <tbody id="resultBody"></tbody>
-        </table></div>
-        <div style="height:10px"></div>
-        <button class="btn primary" id="saveBtn">保存</button>
-        <p class="hint" style="font-size:11px;color:var(--ink3);margin:6px 0 0">押すと、まず保存先フォルダの選択、次に保存するもの（測定CSV／注釈PNG／頻度分布モードではヒストグラムCSV・画像も）のチェック画面が開きます。すべて初期状態でチェックが入っているので、不要なものだけ外してください。</p>
-        <div class="savestatus" id="saveStatus" role="status"></div>
-        </div>
-      </div>
-
       <div class="card acc closed howto">
         <button type="button" class="acc-head">操作のしかた<span class="chev" aria-hidden="true">▾</span></button>
         <div class="acc-body">
         <ul>
           <li><b>試料形状：</b>画像を読み込むと形状の確認画面が出ます（前回の形状と外径が初期値です）。形状とパイプ外径は右パネルでもいつでも変更でき、このブラウザに保存されます（保存されるのはこの設定のみです）。基準線の確定後に外径を変えた場合は、右パネルに「再フィット」ボタンが出ます（再検出すると手動修正はリセットされます）。</li>
           <li><b>手順2（板状）：</b>端面を2点クリックすると直線として自動確定。<b>（パイプ状）：</b>端面に沿って3点以上（2点でも可）クリックし <kbd>Enter</kbd> で円弧フィット。<b>（自由）：</b>クリックで点を追加し <kbd>Enter</kbd> で確定。<kbd>U</kbd>で1点戻せます。</li>
-          <li><b>手順3：</b>皮膜がある側を1点クリックすると、垂線と境界が自動検出されます。</li>
+          <li><b>手順3：</b>基準線確定直後のポップアップで測定モードと垂線間隔を選択 → 皮膜がある側を1点クリックで、垂線と境界を自動検出。モードと間隔は右パネルでも変更可能（検出後は再検出で反映）。</li>
+          <li><b>測定結果：</b>詳細（統計・垂線ごとの表）は画像の下に表示。膜厚頻度分布モードではヒストグラムも画像の下に常時表示（ビン幅・縦軸の切替はヒストグラムのすぐ下）。表の行クリックで画像側の点を選択可能。右パネルには結果サマリー（平均±SDと保存ボタン）を表示。</li>
           <li><b>手順4：</b>境界点を直接<b>ドラッグ＆ドロップ</b>で移動できます。移動はその点の<b>垂線方向だけ</b>に拘束され、マウスを横に動かしても点は垂線から外れません。クリックで選択（黄色）→ 別の場所をクリック、でも移動できます（クリック位置は垂線へ射影されます）。選択中は<b>矢印キー</b>で垂線方向の距離を調整できます（上／右で＋1px、下／左で−1px、<kbd>Shift</kbd>＋矢印で10px）。</li>
           <li>基準線上の<b>足点は移動できません</b>（クリックはその垂線を選択するだけです）。境界点は<b>基準線を越えて反対側へも</b>ドラッグできます（膜厚は区間の長さの合計として計算されます）。</li>
           <li>皮膜が途切れている箇所は、点を選択中に<b>右クリック</b>で境界点を追加すると、区間が交互に合計されます。</li>
@@ -390,7 +406,7 @@
       </div>
     </aside>
   </div>
-  <footer>検出方式は3通りから選べます。既定の「母材側から検出＋自動多区間」（v1.4.0、substrate-side-multi）は、垂線プロファイルを探索遠端の母材輝度を基準に皮膜／母材へ分類し（ヒステリシス付き閾値 Δ、戻りは Δ×0.55）、最小区間長より短い区間と最小ギャップ長より短いギャップを除去・吸収して、離散的な皮膜の島も複数区間として自動検出します。境界は勾配最大点で精密化します。あわせて、近傍の中央値から孤立して大きく外れ、かつプロファイル上の根拠が弱い点だけを隣接パターンで置き換える保守的な連続性補正を行います（補正点は結果欄とCSV末尾列 continuity_corrected で分かります）。従来の単一境界方式（母材側／基準線側）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.4.0（2026-12-12）</span> はCSVと注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。v1.3.1では、境界点の移動（ドラッグ／クリック／矢印キー）をその点の垂線方向だけに拘束し（マウス位置・クリック位置は垂線へ射影され、横方向にはずれません）、矢印キーは上／右で距離＋・下／左で距離−として扱うようにしました。基準線上の足点は移動不可とし、クリックはその垂線の選択のみ行います。v1.5.0では、保存を1つの「保存」ボタンに統一しました。押すと①保存先フォルダの選択（選択済みの場合はそのフォルダが表示され、変更も可能。フォルダ直接保存に未対応のブラウザではダウンロードフォルダに保存される旨を明示）→②保存項目のチェック（測定CSV／注釈PNG、膜厚頻度分布モードのときはヒストグラムCSV／ヒストグラム画像PNGも。初期状態は全てチェックONで、不要なものだけ外す）→チェックした項目だけをまとめて保存、という流れになります。複数画像を読み込んでいる場合は、対象を「この画像のみ／測定済みの全画像」から選べます（初期状態はこの画像のみ）。v1.5.1では、垂線上の境界点を削除できるようにしました。点を選択して Delete／Backspace キーまたは「選択中の点を削除」ボタンでその点だけを削除でき、残りの点で区間・膜厚・統計・ヒストグラムを再計算します（全点削除時は膜厚0・区間数0としてCSVにも記録されます）。足点は削除対象外です。あわせて点編集（削除・移動・追加）の履歴を最大50件保持し、Ctrl+Z／Cmd+Z または「元に戻す」ボタンで取り消せるようにしました。v1.6.0では、境界点の垂線方向移動ができない場合がある不具合を修正しました。原因は当たり判定で、移動できない足点（基準線上の点）と境界点を区別せず最寄りの点を選んでいたため、膜厚0の点・基準線に接しない島の開始点（距離0）・薄膜の点など、足点と重なる／近い境界点は常に足点に奪われて掴めなかったことです。当たり判定は境界点を優先するよう改め、クリック選択の判定も同じ方式に統一し、ドラッグ中にポインタがキャンバス外へ出ても移動が続くようにしました。あわせて、試料形状は画像を読み込んだ後に確認画面で選ぶ形にし、形状とパイプ外径だけをこのブラウザに保存して（localStorage。測定データは保存しません）次の画像・次回起動に引き継ぐようにしました。パイプ外径は右パネルでいつでも変更でき、基準線の確定後に変えた場合は再フィットの案内とボタンを表示します（再検出時は手動修正がリセットされます）。各ステップ上部の表示は「今やること」1行に簡略化しました。</footer>
+  <footer>検出方式は3通りから選べます。既定の「母材側から検出＋自動多区間」（v1.4.0、substrate-side-multi）は、垂線プロファイルを探索遠端の母材輝度を基準に皮膜／母材へ分類し（ヒステリシス付き閾値 Δ、戻りは Δ×0.55）、最小区間長より短い区間と最小ギャップ長より短いギャップを除去・吸収して、離散的な皮膜の島も複数区間として自動検出します。境界は勾配最大点で精密化します。あわせて、近傍の中央値から孤立して大きく外れ、かつプロファイル上の根拠が弱い点だけを隣接パターンで置き換える保守的な連続性補正を行います（補正点は結果欄とCSV末尾列 continuity_corrected で分かります）。従来の単一境界方式（母材側／基準線側）も選択できます。処理にAI・外部APIは使わず、このファイル単体でオフラインでも動作します。バージョン <span class="mono" id="verFoot">v1.4.0（2026-12-12）</span> はCSVと注釈画像にも記録されます。v1.2.2では、垂線の向きを足点ごとに皮膜側へ統一し（円弧の端で一部だけ逆向きになる不具合を修正）、境界点を基準線の反対側へもドラッグできるようにし、スケールバー詳細図の検出枠のずれを直しました。v1.2.3では、選択中の境界点の丸（黄色）を小さくしました（非選択の点の約2倍の大きさ＋細い輪郭で選択中と分かります。クリック／ドラッグの当たり判定は従来どおりです）。v1.3.0では、右パネルをステップ連動の折りたたみセクションに整理し、結果サマリー（平均±SD・最小／最大・本数と保存ボタン）を右パネル上部に固定表示しました。あわせて検出前に選べる「測定モード」（通常測定／膜厚頻度分布）を追加し、頻度分布モードでは垂線間隔5pxのプリセット、膜厚ヒストグラム（ビン幅・本数／割合%切替）と頻度分布CSVの保存に対応しました。パラメータは検出後も変更でき、「このパラメータで再検出」で反映できます。v1.3.1では、境界点の移動（ドラッグ／クリック／矢印キー）をその点の垂線方向だけに拘束し（マウス位置・クリック位置は垂線へ射影され、横方向にはずれません）、矢印キーは上／右で距離＋・下／左で距離−として扱うようにしました。基準線上の足点は移動不可とし、クリックはその垂線の選択のみ行います。v1.5.0では、保存を1つの「保存」ボタンに統一しました。押すと①保存先フォルダの選択（選択済みの場合はそのフォルダが表示され、変更も可能。フォルダ直接保存に未対応のブラウザではダウンロードフォルダに保存される旨を明示）→②保存項目のチェック（測定CSV／注釈PNG、膜厚頻度分布モードのときはヒストグラムCSV／ヒストグラム画像PNGも。初期状態は全てチェックONで、不要なものだけ外す）→チェックした項目だけをまとめて保存、という流れになります。複数画像を読み込んでいる場合は、対象を「この画像のみ／測定済みの全画像」から選べます（初期状態はこの画像のみ）。v1.5.1では、垂線上の境界点を削除できるようにしました。点を選択して Delete／Backspace キーまたは「選択中の点を削除」ボタンでその点だけを削除でき、残りの点で区間・膜厚・統計・ヒストグラムを再計算します（全点削除時は膜厚0・区間数0としてCSVにも記録されます）。足点は削除対象外です。あわせて点編集（削除・移動・追加）の履歴を最大50件保持し、Ctrl+Z／Cmd+Z または「元に戻す」ボタンで取り消せるようにしました。v1.6.0では、境界点の垂線方向移動ができない場合がある不具合を修正しました。原因は当たり判定で、移動できない足点（基準線上の点）と境界点を区別せず最寄りの点を選んでいたため、膜厚0の点・基準線に接しない島の開始点（距離0）・薄膜の点など、足点と重なる／近い境界点は常に足点に奪われて掴めなかったことです。当たり判定は境界点を優先するよう改め、クリック選択の判定も同じ方式に統一し、ドラッグ中にポインタがキャンバス外へ出ても移動が続くようにしました。あわせて、試料形状は画像を読み込んだ後に確認画面で選ぶ形にし、形状とパイプ外径だけをこのブラウザに保存して（localStorage。測定データは保存しません）次の画像・次回起動に引き継ぐようにしました。パイプ外径は右パネルでいつでも変更でき、基準線の確定後に変えた場合は再フィットの案内とボタンを表示します（再検出時は手動修正がリセットされます）。各ステップ上部の表示は「今やること」1行に簡略化しました。v1.6.1では、「今やること」案内をステップタブ直下の全幅バーへ移し（画像ツールバーはボタンだけに整理）、文言を端的な指示形に統一しました。パイプ直径の案内は形状確認ポップアップ側だけに残し、ステップ案内には入れません。あわせて、基準線を確定した直後に測定モード選択ポップアップ（通常測定＝垂線間隔45px／膜厚頻度分布＝垂線間隔5px、間隔はpx・µmで調整可能）を表示し、選んで閉じると手順3へ進むようにしました。前回選んだモードは設定としてのみ保存し、初期選択に使います（測定データは保存しません）。モードと間隔は検出後も右パネルで変更・再検出できます。あわせて、測定結果の詳細（統計カードと垂線ごとの表）を右パネルから画像の下（左カラム）へ移し、右パネルには結果サマリーと保存ボタンを残しました。ヒストグラムが見えなかった原因は、初回検出時にヒストグラム描画がフェーズの「確認・修正」への切替前に呼ばれて非表示のまま固定されていたことと、右パネルの折りたたみ内に配置されていたことです。頻度分布モードではヒストグラムを画像の下に常時表示し、フェーズ切替後にも再描画するよう直しました（通常測定モードではヒストグラム欄自体を表示しません）。</footer>
 </div>
 
 <!-- v1.6.0 形状選択モーダル：画像を読み込んだら提示する -->
@@ -398,15 +414,35 @@
   <div class="modal">
     <button type="button" class="modal-x" id="shapeModalClose" aria-label="閉じる">×</button>
     <h2 id="shapeModalTitle">試料形状の選択</h2>
-    <p class="steps-line">画像を読み込みました。測定する試料の形状を選んでください。</p>
+    <p class="steps-line">画像読み込み完了。試料形状を選択</p>
     <div class="seg" role="radiogroup" aria-label="試料形状（確認）">
       <label><input type="radio" name="shapeModalShape" value="plate">板状<small>基準線＝直線（2点）</small></label>
       <label><input type="radio" name="shapeModalShape" value="pipe">パイプ状<small>基準線＝円弧</small></label>
       <label><input type="radio" name="shapeModalShape" value="free">自由<small>ポリライン</small></label>
     </div>
-    <div class="field" id="shapeModalDiaField" hidden style="margin-top:10px;margin-bottom:0"><label for="shapeModalDia">パイプ外径（mm）※分かれば入力</label><input type="number" id="shapeModalDia" min="0" step="any" placeholder="例：10"><div class="hint">入力すると、外径とスケールから基準円の半径を自動計算します。空欄の場合は自由ポリラインで測定します。ここで入れた値は右パネルにも表示され、いつでも変更できます。</div></div>
-    <p class="hint" style="font-size:11px;color:var(--ink3);margin:10px 0 0">試料形状とパイプ外径だけをこのブラウザに保存し、次の画像・次回起動でも使います（保存されるのはこの設定のみで、測定データは保存されません）。形状と外径は後から右パネルでも変更できます。</p>
-    <div class="modal-btns"><button type="button" class="btn primary" id="shapeModalOk">この形状ではじめる</button></div>
+    <div class="field" id="shapeModalDiaField" hidden style="margin-top:10px;margin-bottom:0"><label for="shapeModalDia">パイプ外径（mm、分かる場合）</label><input type="number" id="shapeModalDia" min="0" step="any" placeholder="例：10"><div class="hint">入力時：外径とスケールから基準円の半径を自動計算。空欄時：自由ポリラインで測定。値は右パネルで変更可能。</div></div>
+    <p class="hint" style="font-size:11px;color:var(--ink3);margin:10px 0 0">試料形状・パイプ外径・測定モードだけをこのブラウザに保存し、次の画像・次回起動でも使います（保存されるのはこの設定のみで、測定データは保存されません）。形状と外径は後から右パネルでも変更できます。</p>
+    <div class="modal-btns"><button type="button" class="btn primary" id="shapeModalOk">この形状で開始</button></div>
+  </div>
+</div>
+
+<!-- v1.6.1 測定モード選択モーダル：基準線確定の直後に提示する -->
+<div class="modal-overlay" id="modeModal" hidden role="dialog" aria-modal="true" aria-labelledby="modeModalTitle">
+  <div class="modal">
+    <button type="button" class="modal-x" id="modeModalClose" aria-label="閉じる">×</button>
+    <h2 id="modeModalTitle">測定モード</h2>
+    <p class="steps-line">基準線確定。測定モードと垂線間隔を選択</p>
+    <div class="seg" role="radiogroup" aria-label="測定モード（確認）">
+      <label><input type="radio" name="modeModalMode" value="normal">通常測定<small>垂線間隔 45px</small></label>
+      <label><input type="radio" name="modeModalMode" value="freq">膜厚頻度分布<small>垂線間隔 5px</small></label>
+    </div>
+    <div class="row2" style="margin-top:10px">
+      <div class="field" style="margin:0"><label for="modeModalSpacingPx">垂線間隔（px）</label><input type="number" id="modeModalSpacingPx" min="1" step="1" value="45"></div>
+      <div class="field" style="margin:0"><label for="modeModalSpacingUm">垂線間隔（µm）</label><input type="number" id="modeModalSpacingUm" min="0" step="any" placeholder="スケール確定後に連動"></div>
+    </div>
+    <p class="hint" style="font-size:11.5px;color:var(--ink2);margin:8px 0 0" id="modeModalInfo">垂線間隔 45 px</p>
+    <p class="hint" style="font-size:11px;color:var(--ink3);margin:6px 0 0">検出方式など詳細パラメータは右パネル「測定パラメータ」で変更可能。モードと間隔は検出後も右パネルで変更し、再検出可能。前回のモードを初期選択として表示（設定としてのみ保存、測定データは保存しない）。</p>
+    <div class="modal-btns"><button type="button" class="btn primary" id="modeModalOk">このモードで次へ</button></div>
   </div>
 </div>
 
@@ -468,7 +504,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.6.0";
+var APP_VERSION = "v1.6.1";
 var APP_VERSION_DATE = "2026-12-12";
 
 var S = {
@@ -1099,7 +1135,7 @@ function restoreEntry(idx){
   $("emptyState").style.display = "none";
   $("zoomHint").hidden = false; $("coordLabel").hidden = false;
   $("restartBtn").disabled = false;
-  $("resultCard").hidden = !(S.phase === "correct" && S.basePoints.length);
+  $("belowResults").hidden = !(S.phase === "correct" && S.basePoints.length);
   $("resultBar").hidden = !(S.phase === "correct" && S.basePoints.length);
   updateScaleUI(false); updateShapeUI();
   updatePhaseUI._last = null; updatePhaseUI();
@@ -1196,7 +1232,7 @@ function processImage(img, name){
   $("fileName").textContent = name;
   $("emptyState").style.display = "none";
   $("zoomHint").hidden = false; $("coordLabel").hidden = false;
-  $("resultCard").hidden = true;
+  $("belowResults").hidden = true;
   $("resultBar").hidden = true;
   $("restartBtn").disabled = false;
   S.images.push({ fileName: S.fileName });
@@ -1242,13 +1278,15 @@ function updateShapeUI(){
   }
   $("kvArcFit").textContent = S.arc ? ("中心 (" + S.arc.cx.toFixed(1) + ", " + S.arc.cy.toFixed(1) + ") ／ 半径 " + S.arc.r.toFixed(1) + " px ／ 残差RMS " + S.arc.rms.toFixed(2) + " px") : "未実施";
 }
-/* ---- v1.6.0 試料形状・パイプ外径の設定（localStorageに保存するのはこの設定のみ） ----
-   人ごとに形状は変わらないため、形状と外径だけをブラウザに保存して次の画像・次回起動に引き継ぐ。
+/* ---- v1.6.0／v1.6.1 試料形状・パイプ外径・測定モードの設定（localStorageに保存するのはこの設定のみ） ----
+   人ごとに形状は変わらないため、形状と外径と前回の測定モードだけをブラウザに保存して次の画像・次回起動に引き継ぐ。
    測定データは一切保存しない。 */
 var SETTINGS_KEY = "oxideFilmThickness.settings.v1";
 function saveShapeSettings(){
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ shape: S.shape, pipeDia: $("pipeDiaInput").value || "" }));
+    var modeEl = document.querySelector('input[name="mode"]:checked');
+    var mode = modeEl ? modeEl.value : (S.mode || "normal");
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ shape: S.shape, pipeDia: $("pipeDiaInput").value || "", mode: mode }));
   } catch (e) { /* 保存できない環境ではセッション内のみで保持する */ }
 }
 function loadShapeSettings(){
@@ -1262,6 +1300,11 @@ function loadShapeSettings(){
       document.querySelectorAll('input[name="shape"]').forEach(function(r){ r.checked = (r.value === S.shape); });
     }
     if (o.pipeDia != null && o.pipeDia !== "") $("pipeDiaInput").value = o.pipeDia;
+    if (o.mode === "normal" || o.mode === "freq"){
+      S.mode = o.mode;
+      document.querySelectorAll('input[name="mode"]').forEach(function(r){ r.checked = (r.value === S.mode); });
+      $("spacingInput").value = (S.mode === "freq") ? 5 : 45;
+    }
   } catch (e) { /* 壊れた設定は無視して既定値で始める */ }
 }
 /* ---- v1.6.0 基準線確定後の形状／外径変更：未反映の通知と再フィット ---- */
@@ -1336,7 +1379,7 @@ function openShapeModal(){
   $("shapeModalDia").value = $("pipeDiaInput").value || "";
   syncShapeModalDiaField();
   $("shapeModal").hidden = false;
-  setMsg("試料形状を選んでね", "");
+  setMsg("試料形状を選択", "");
 }
 function closeShapeModal(){
   $("shapeModal").hidden = true;
@@ -1467,53 +1510,52 @@ document.querySelectorAll(".acc-head").forEach(function(h){
 function updatePhaseUI(){
   if (S.phase !== updatePhaseUI._last){
     updatePhaseUI._last = S.phase;
-    var target = { none: "scaleCard", baseline: "shapeCard", side: "paramsCard", correct: "resultCard" }[S.phase];
+    var target = { none: "scaleCard", baseline: "shapeCard", side: "paramsCard", correct: "paramsCard" }[S.phase];
     if (target) openAccOnly(target);
   }
   var ub = $("undoBtn"), cb = $("confirmBtn");
   ub.disabled = true; cb.disabled = true; cb.style.display = ""; ub.style.display = "";
   ub.textContent = "↩ 1点戻す (U)";
-  // v1.6.0：上部は「今やること」1行だけにする（長い説明は右パネルの折りたたみ側に残す）
+  // v1.6.1：ステップタブ直下の全幅バーに「今やること」1行だけを表示する（端的な指示形に統一、長い説明は右パネル側）
   if (S.phase === "none"){
     setSteps(0);
-    if (S.imgW) setMsg("スケールを確認して「スケールを適用」を押してね", "");
-    else setMsg("画像をアップロードしてね（複数可）", "");
+    if (S.imgW) setMsg("スケール確認 →「スケールを適用」", "");
+    else setMsg("画像を開く（複数可）", "");
   } else if (S.phase === "baseline"){
     setSteps(1);
     var pts = (S.shape === "pipe" || S.shape === "free") ? S.clickPoints : S.baseline;
     if (S.shape === "plate"){
-      setMsg("母材端面に沿って2点以上クリックしてね（現在 " + S.baseline.length + " 点／2点で直線として自動確定）", "");
+      setMsg("母材端面に沿って2点以上クリック（現在" + S.baseline.length + "点）→ Enter", "");
       cb.disabled = true;
-    } else if (isPipeArc()){
-      setMsg("分かればパイプ直径を入れてね。母材端面に沿って3点以上クリックしてね（現在 " + pts.length + " 点／Enterで円弧フィット）", "");
-      cb.disabled = pts.length < 2;
     } else if (S.shape === "pipe"){
-      setMsg("分かればパイプ直径を入れてね。母材端面に沿って3点以上クリックしてね（現在 " + pts.length + " 点／Enterで確定・外径未入力のためポリライン）", "");
+      setMsg("母材端面に沿って3点以上クリック（現在" + pts.length + "点）→ Enter", "");
       cb.disabled = pts.length < 2;
     } else {
-      setMsg("母材端面に沿ってクリックしてね（現在 " + pts.length + " 点／Enterで確定）", "");
+      setMsg("母材端面に沿ってクリック（現在" + pts.length + "点）→ Enter", "");
       cb.disabled = pts.length < 2;
     }
     ub.disabled = pts.length === 0;
   } else if (S.phase === "side"){
     setSteps(2);
-    setMsg("測定モードとパラメータを確認して、皮膜側を1点クリックしてね", "");
+    setMsg("皮膜側を1点クリック", "");
     cb.style.display = "none";
     ub.disabled = false; ub.textContent = "↩ 基準線に戻る";
   } else if (S.phase === "correct"){
     setSteps(3);
-    setMsg("検出結果を確認してね（点はドラッグ／矢印キーで修正・右クリックで区間追加・Deleteで削除）", "");
+    setMsg("検出結果を確認・修正（ドラッグ／矢印キー、右クリックで区間追加、Deleteで削除）", "");
     ub.style.display = "none"; cb.style.display = "none";
   }
   updateEditButtons();
   $("redetectBtn").disabled = S.phase !== "correct";
   updateSpacingInfo();
+  // v1.6.1：初回検出では drawHistogram がフェーズ切替前に呼ばれ非表示のまま固定される不具合があったため、correct 確定後にも必ず再描画する
+  if (S.phase === "correct") drawHistogram();
 }
 function startBaseline(){
   clearShapeStale();
   S.phase = "baseline"; S.baseline = []; S.clickPoints = []; S.arc = null; S.sidePoint = null; S.selected = null;
   S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = []; S.history = []; S.dragStartSnapshot = null;
-  $("resultCard").hidden = true;
+  $("belowResults").hidden = true;
   $("resultBar").hidden = true;
   updateShapeUI();
   updatePhaseUI(); draw();
@@ -1541,7 +1583,7 @@ function confirmBaseline(){
     var R = pipeRadiusPx();
     var fit = fitFixedRadiusCircle(S.clickPoints, R);
     if (!fit){
-      setMsg("円弧をフィットできませんでした", "クリック点の広がりに対して半径が小さすぎる可能性があります。点や外径を確認するか、形状を「自由」に切り替えてください");
+      setMsg("円弧フィット不可", "半径が小さすぎる可能性あり。点・外径を確認、または形状を「自由」に変更");
       return;
     }
     var ap = arcPolyline(fit, S.clickPoints);
@@ -1553,8 +1595,80 @@ function confirmBaseline(){
     S.baseline = S.clickPoints.slice();
     S.arc = null;
   }
+  draw();
+  openModeModal();
+}
+
+/* ---- v1.6.1 測定モード選択モーダル：基準線確定の直後に表示し、選んで閉じると手順3へ進む ---- */
+function syncModeModalSpacingUm(){
+  var px = parseFloat($("modeModalSpacingPx").value);
+  var el = $("modeModalSpacingUm");
+  if (S.umPerPx > 0 && px > 0){
+    el.value = Math.round(px * S.umPerPx * 1000) / 1000;
+    el.disabled = false;
+  } else {
+    el.value = "";
+    el.disabled = !(S.umPerPx > 0);
+  }
+}
+function updateModeModalInfo(){
+  var info = $("modeModalInfo");
+  if (!info) return;
+  var px = Math.max(1, parseFloat($("modeModalSpacingPx").value) || 45);
+  var umTxt = S.umPerPx > 0 ? "（" + (px * S.umPerPx).toFixed(2) + " µm）" : "";
+  var len = (S.baseline && S.baseline.length > 1) ? polylineLength(S.baseline) : 0;
+  if (len > 0){
+    var n = Math.max(2, Math.round(len / px) + 1);
+    info.textContent = "垂線間隔 " + px + " px" + umTxt + " ／ 垂線は約 " + n + " 本";
+  } else {
+    info.textContent = "垂線間隔 " + px + " px" + umTxt;
+  }
+}
+function openModeModal(){
+  // 初期選択は前回のモード（右パネルの選択＝設定として保存された値）
+  var cur = document.querySelector('input[name="mode"]:checked');
+  var mode = cur ? cur.value : (S.mode || "normal");
+  document.querySelectorAll('input[name="modeModalMode"]').forEach(function(r){ r.checked = (r.value === mode); });
+  $("modeModalSpacingPx").value = $("spacingInput").value || ((mode === "freq") ? 5 : 45);
+  syncModeModalSpacingUm();
+  updateModeModalInfo();
+  $("modeModal").hidden = false;
+  setMsg("測定モードを選択", "");
+}
+function closeModeModal(){
+  // モーダル内の選択を右パネルへ反映してから手順3へ進む（×／背景クリックも同じ扱い）
+  var sel = document.querySelector('input[name="modeModalMode"]:checked');
+  var mode = sel ? sel.value : (S.mode || "normal");
+  S.mode = mode;
+  document.querySelectorAll('input[name="mode"]').forEach(function(r){ r.checked = (r.value === mode); });
+  var px = Math.max(1, parseFloat($("modeModalSpacingPx").value) || ((mode === "freq") ? 5 : 45));
+  $("spacingInput").value = px;
+  S.paramSpacingPx = px;
+  saveShapeSettings();
+  syncSpacingUm();
+  updateSpacingInfo();
+  $("modeModal").hidden = true;
   S.phase = "side"; updatePhaseUI(); draw();
 }
+document.querySelectorAll('input[name="modeModalMode"]').forEach(function(r){
+  r.addEventListener("change", function(){
+    if (!r.checked) return;
+    $("modeModalSpacingPx").value = (r.value === "freq") ? 5 : 45;
+    syncModeModalSpacingUm();
+    updateModeModalInfo();
+  });
+});
+$("modeModalSpacingPx").addEventListener("input", function(){ syncModeModalSpacingUm(); updateModeModalInfo(); });
+$("modeModalSpacingUm").addEventListener("input", function(){
+  if (S.umPerPx > 0){
+    var um = parseFloat(this.value);
+    if (um > 0) $("modeModalSpacingPx").value = Math.round(um / S.umPerPx * 10) / 10;
+  }
+  updateModeModalInfo();
+});
+$("modeModalOk").addEventListener("click", closeModeModal);
+$("modeModalClose").addEventListener("click", closeModeModal);
+$("modeModal").addEventListener("click", function(ev){ if (ev.target === this) closeModeModal(); });
 
 /* ---------------- 垂線生成＋自動検出 ---------------- */
 $("detectModeSelect").addEventListener("change", function(){ S.detectMode = this.value; });
@@ -1648,6 +1762,7 @@ document.querySelectorAll('input[name="mode"]').forEach(function(r){
     if (!r.checked) return;
     S.mode = r.value;
     $("spacingInput").value = (S.mode === "freq") ? 5 : 45;
+    saveShapeSettings();
     syncSpacingUm();
     updateSpacingInfo();
     if (S.phase === "correct") drawHistogram();
@@ -1694,7 +1809,7 @@ function drawHistogram(){
   if (!h) return;
   var cv = $("histCanvas");
   var dpr = window.devicePixelRatio || 1;
-  var W = cv.clientWidth || 300, H = 180;
+  var W = cv.clientWidth || 300, H = cv.clientHeight || 180;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   var c = cv.getContext("2d");
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1861,7 +1976,7 @@ function updateResults(){
     ntr.innerHTML = "<td colspan='5' style='text-align:center;font-family:inherit'>… 残り " + (lens.length - MAXROWS) + " 行は省略しています（全 " + lens.length + " 本）。全データはCSVで保存できます。</td>";
     tb.appendChild(ntr);
   }
-  $("resultCard").hidden = false;
+  $("belowResults").hidden = false;
   $("resultBar").hidden = false;
   $("rbMean").textContent = mean.toFixed(2);
   $("rbSd").textContent = sd.toFixed(2);
@@ -2187,7 +2302,7 @@ async function runUnifiedSave(){
   setSaveStep(3);
   setSaveStatus("保存しました（保存先：" + destName + "）：" + results.map(function(r){ return (r.ok ? "✓ " : "✗ ") + r.filename; }).join(" ／ "), okN !== results.length);
 }
-$("saveBtn").addEventListener("click", openSaveDialog);
+var saveBtnEl = $("saveBtn"); if (saveBtnEl) saveBtnEl.addEventListener("click", openSaveDialog);
 $("saveBtnTop").addEventListener("click", openSaveDialog);
 $("saveModalClose").addEventListener("click", closeSaveDialog);
 $("saveDoneCloseBtn").addEventListener("click", closeSaveDialog);
@@ -2703,7 +2818,7 @@ $("undoEditBtn").addEventListener("click", function(){ undoEdit(); });
 /* ---------------- キーボード ---------------- */
 window.addEventListener("keydown", function(ev){
   if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT")) return;
-  if (!$("saveModal").hidden || !$("shapeModal").hidden) return;
+  if (!$("saveModal").hidden || !$("shapeModal").hidden || !$("modeModal").hidden) return;
   // v1.5.1：Ctrl+Z / Cmd+Z で直前の点編集（削除・移動・追加）を取り消す
   if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (ev.key === "z" || ev.key === "Z") && S.phase === "correct"){
     ev.preventDefault();
