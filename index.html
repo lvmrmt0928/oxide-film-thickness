@@ -253,6 +253,7 @@
   #conditionCard .acc-head .chev{margin-left:0}
   .cond-shape-val{border:1px solid var(--line2);border-radius:7px;background:var(--panel2);color:var(--ink);padding:6px 9px;font-size:13.5px;font-weight:700;min-height:2.25rem;display:flex;align-items:center}
   .cond-source{font-size:11px;color:var(--ink3);margin:2px 0 0}
+  .cond-path{font-size:11px;color:var(--ink3);margin:0 0 10px;word-break:break-all}
   /* ---- v1.9.0 倍率・スケール確認モーダル ---- */
   .band-crop-wrap{background:#000;border-radius:9px;padding:6px;margin-bottom:10px}
   .band-crop-wrap[hidden]{display:none}
@@ -302,7 +303,7 @@
   <div class="sticky-head" id="stickyHead">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.10.0 ・ 2026-12-16</span>
+    <span class="ver" id="verBadge">v1.10.1 ・ 2026-12-16</span>
     <div class="filebox">
       <label class="file-label" id="fileLabel"><span id="fileLabelText">📂 画像を開く（複数可）</span><input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -341,7 +342,7 @@
         <canvas id="view"></canvas>
         <div class="empty" id="emptyState">
           <div class="big">ここにSEM断面画像をドロップ</div>
-          <p>読み込むと、下部の黒帯（情報帯）から倍率・スケール実長・撮影条件を読み取り、スケールバーを自動検出してµm換算を行います。ファイル名と突合できない場合は確認画面が出ます。そのあと基準線をクリックで指定します。フォルダごとドロップすると、相対パスから実験条件（雰囲気・時間・厚さ・観察断面など）を推定して事前入力します。</p>
+          <p>読み込むと、下部の黒帯（情報帯）から倍率・スケール実長・撮影条件を読み取り、スケールバーを自動検出してµm換算を行います。ファイル名と突合できない場合は確認画面が出ます。そのあと基準線をクリックで指定します。条件フォルダごとドロップすると、相対パス（条件フォルダ名を含む）から実験条件（雰囲気・時間・厚さ・観察断面など）を推定して事前入力します。ファイル単体ではファイル名から観察視野番号などを推定します。</p>
         </div>
         <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 始点・終点をドラッグで調整 ／ 膜厚0の垂線は選択して右クリックで復活 ／ 点を選択して Delete で区間削除 ／ Ctrl+Z で元に戻す</div>
         <div class="scale-chip-wrap" id="scaleChipWrap" hidden>
@@ -433,7 +434,8 @@
       <div class="card acc closed" id="conditionCard">
         <button type="button" class="acc-head">実験条件（画像ごと）<span class="cond-summary" id="condSummary">未入力</span><span class="chev" aria-hidden="true">▾</span></button>
         <div class="acc-body">
-        <p class="hint" style="font-size:11.5px;color:var(--ink2);margin:0 0 10px">入力は任意です。空欄でも測定・保存できます。フォルダごとドロップした場合は相対パスから推定して事前入力します（通常のファイル選択・ファイルのドロップではパスは取得できないため手入力してください）。新しい画像では前画像の条件を引き継ぎ、パスから推定できた項目はそちらで上書きします（観察視野番号は引き継ぎません）。条件はCSV末尾列が正本で、保存ファイル名には雰囲気・時間・観察断面を短く入れ、注釈PNGにも1行記録します。相対パス自体は記録せず、このブラウザにも保存しません。</p>
+        <p class="hint" style="font-size:11.5px;color:var(--ink2);margin:0 0 6px">入力は任意です。空欄でも測定・保存できます。条件フォルダごとドロップすると相対パスから推定して事前入力します（ファイル単体・ファイル選択ではパスは取得できないため、ファイル名から観察視野番号などを推定し、残りは手入力してください）。画像を切り替えると、切替先の空欄項目を切替元の条件で埋めます（入力済みの項目と観察視野番号は上書きしません）。条件はCSV末尾列が正本で、保存ファイル名には雰囲気・時間・観察断面を短く入れ、注釈PNGにも1行記録します。相対パスは下の推定元表示にだけ使い、CSV・注釈・保存ファイル名には記録せず、このブラウザにも保存しません。</p>
+        <p class="cond-path" id="condPathText">推定元：—（条件フォルダごとドロップすると相対パスから推定します）</p>
         <div class="row2">
           <div class="field"><label for="condMaterial">材料</label><input type="text" id="condMaterial" placeholder="例：合金名・材料名" autocomplete="off"></div>
           <div class="field"><label>形状（試料形状の選択）</label><div class="cond-shape-val" id="condShapeDisplay">板状</div><div class="hint">上の「試料形状」の選択と連動します（別入力は不要です）</div></div>
@@ -514,14 +516,14 @@
           <li><kbd>Esc</kbd>で選択解除。<b>トラックパッド：</b>二本指スクロールは画面移動（パン）で、拡大縮小はしません。ピンチ操作（または <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイール）だけが段階ズーム（1.25倍刻み、アニメーションなし）です。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を押して「スクロール：ズーム」に切り替えてください。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも画面を移動できます。拡大中も画像は表示枠から完全に出ていかず、画像端で止まります。</li>
           <li><b>スケールバー確認：</b>画面右上の小さなチップ（例「スケールバー 53px = 10µm」）が常時表示です。チップをクリックしたときだけ情報帯の拡大図（検出枠つき）が小さく表示され、×ボタンや再クリックで閉じられます。チップ自体はツールバーの「スケール表示」ボタンで表示／非表示を切り替えられます。</li>
           <li><b>スケールについて：</b>読み込み時に、画像下部の情報帯（黒帯）から倍率・スケール実長・検出器・加速電圧・WDを読み取り、スケールバーの長さ（px）も自動検出します。ファイル名の倍率と情報帯の倍率が一致し、実長も参照値と合えば、そのまま基準線の手順へ進みます。突合できない場合（ファイル名に倍率がない／倍率が一致しない／実長が参照値と違う／情報帯が読めない）は「この倍率であってますか？」の確認画面が出るので、情報帯の拡大図と読み取り値を確認し、必要なら直して確定してください（「後で右パネルで入力」で閉じ、右パネル「スケール換算」で直すこともできます）。同じ組み合わせはセッション中は再確認しません。読み取った撮影条件とスケールの出所は右パネル「スケール換算」に表示され、CSV末尾列と注釈画像に記録されます。</li>
-          <li><b>実験条件：</b>右パネル「実験条件」で、材料・厚さ・酸化雰囲気・酸化時間・観察断面・観察視野番号・備考を画像ごとに設定できます（形状は試料形状の選択が自動で表示されます）。入力は任意で、空欄でも測定・保存できます。フォルダごとドラッグ＆ドロップすると相対パスから条件を推定して事前入力しますが、通常のファイル選択・ファイルのドロップではブラウザの仕様でパスは取得できないため手入力してください。新しい画像では前画像の条件を引き継ぎ、パス推定できた項目は上書きします（観察視野番号は引き継がず、ファイル名から推定するか空欄から始めます）。保存時はCSV末尾列（正本）・注釈PNGの実験条件行・保存ファイル名（雰囲気・時間・観察断面の短い文字列。例：44pctH2_300h_outer）に反映されます。条件が全部空なら従来のファイル名のままです。</li>
+          <li><b>実験条件：</b>右パネル「実験条件」で、材料・厚さ・酸化雰囲気・酸化時間・観察断面・観察視野番号・備考を画像ごとに設定できます（形状は試料形状の選択が自動で表示されます）。入力は任意で、空欄でも測定・保存できます。条件フォルダごとドラッグ＆ドロップすると、条件フォルダ名を含む相対パスから条件を推定して事前入力します（推定に使った相対パスは条件欄に小さく表示されます）。通常のファイル選択・ファイル単体のドロップではブラウザの仕様でパスは取得できないため、ファイル名から観察視野番号・雰囲気・時間などを推定し、残りは手入力してください（その場合は「パス情報なし（ファイル名のみ）」と表示されます）。複数画像を読み込んだ後に1枚目で条件を手入力しても、「次の画像へ」や「読み込み画像」の選択で切り替えた先の空欄項目がその条件で埋まります（切替先に入力済みの項目は上書きせず、観察視野番号は引き継がず切替先のファイル名推定値を使います）。保存時はCSV末尾列（正本）・注釈PNGの実験条件行・保存ファイル名（雰囲気・時間・観察断面の短い文字列。例：44pctH2_300h_outer）に反映されます。条件が全部空なら従来のファイル名のままです。</li>
           <li><b>最初からやり直し：</b>ツールバーの「最初からやり直し」は、画像を読み込んでいればどの手順でも押せます。押すと現在の画像の測定（基準線・検出結果・手動修正）だけが消え、基準線の手順からやり直せます。読み込んだ画像とスケール・形状設定は保持されます。</li>
         </ul>
         </div>
       </div>
     </aside>
   </div>
-  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.10.0（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
+  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.10.1（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
 </div>
 
 <!-- v1.7.0 このツールについて：単一HTML内の埋め込みページ。測定状態は保持したまま表示／非表示を切り替える -->
@@ -529,7 +531,7 @@
   <div class="about-inner">
     <div class="about-head">
       <h2 id="aboutTitle">このツールについて</h2>
-      <span class="about-ver">v1.10.0 ・ 2026-12-16</span>
+      <span class="about-ver">v1.10.1 ・ 2026-12-16</span>
       <button type="button" class="about-back" id="aboutCloseBtnTop">← 測定画面に戻る</button>
     </div>
     <div class="about-body">
@@ -561,11 +563,11 @@
 
 
       <section aria-labelledby="aboutCondH">
-        <h3 id="aboutCondH">実験条件（v1.10.0）</h3>
+        <h3 id="aboutCondH">実験条件（v1.10.0、v1.10.1で修正）</h3>
         <p>実験条件は、保存ファイル名とCSV／注釈画像の両方に入れる。CSVが構造化された正本（列で絞り込み・集計できる）で、ファイル名は人が一目で識別するための短い条件文字列、注釈画像は見た目で条件が分かる記録とする。</p>
         <ul>
-          <li><b>入力欄（画像ごと）：</b>右パネル「実験条件」に、材料、形状（試料形状の選択を自動表示。板状／パイプ状／自由で、別入力にはしない）、厚さ（例：1mm。パイプ状で空欄ならパイプ外径を表示に使う）、酸化雰囲気、酸化時間、観察断面、観察視野番号、備考を用意する。入力は任意で、空欄でも測定・保存できる。新しい画像では前画像の条件を引き継いで初期値にし、パスから推定できた項目はそちらで上書きする（同じ実験の連番画像で毎回入力させないため）。観察視野番号だけは画像ごとに違う前提で引き継がず、推定値か空欄から始める。</li>
-          <li><b>フォルダごとドロップでの推定：</b>通常のファイル選択・ファイルのドラッグ＆ドロップでは、ブラウザのプライバシー保護のためフォルダのパスは渡らない。フォルダごとドロップした場合のみ相対パスが取れるので、その各階層とファイル名から条件を推定して事前入力する（確定ではなく編集可能な初期値）。例えば <span class="mono">261124_44%H2_300h_1mm_研磨やり直し/outer/261124_01_BE_x500_.jpg</span> からは、酸化雰囲気 44%H2、酸化時間 300h、厚さ 1mm、観察断面 outer、備考に条件フォルダ名そのもの、観察視野番号 01（先頭の日付らしい6桁の直後の数字）を推定する。材料はファイル名の略号などからは推測しない（意味が確定できないため空欄）。パスが取れない場合は空欄から手入力でき、詰まることはない。相対パス自体は記録しない。</li>
+          <li><b>入力欄（画像ごと）：</b>右パネル「実験条件」に、材料、形状（試料形状の選択を自動表示。板状／パイプ状／自由で、別入力にはしない）、厚さ（例：1mm。パイプ状で空欄ならパイプ外径を表示に使う）、酸化雰囲気、酸化時間、観察断面、観察視野番号、備考を用意する。入力は任意で、空欄でも測定・保存できる。新しい画像では前画像の条件を引き継いで初期値にし、パスから推定できた項目はそちらで上書きする（同じ実験の連番画像で毎回入力させないため）。観察視野番号だけは画像ごとに違う前提で引き継がず、推定値か空欄から始める。複数画像をまとめて読み込んだ後に前画像で条件を手入力した場合も、「次の画像へ」や「読み込み画像」リストの選択で切り替える際に、切替先の空欄項目だけを切替元の条件で埋める（切替先にパス推定値や手入力値がある項目は上書きしない。備考も引き継ぐ。観察視野番号は引き継がず切替先のファイル名推定値を使う）。手入力した値はその画像に保持され、戻ってきても消えない。</li>
+          <li><b>フォルダごとドロップでの推定：</b>通常のファイル選択・ファイルのドラッグ＆ドロップでは、ブラウザのプライバシー保護のためフォルダのパスは渡らない。条件フォルダごとドロップした場合のみ相対パスが取れるので、落とした条件フォルダ名自体を含む相対パス（例：条件フォルダ／outer／ファイル名）の各階層とファイル名から条件を推定して事前入力する（確定ではなく編集可能な初期値）。推定に使った相対パスは条件欄に小さく表示するので、条件が入らなかった理由（outer フォルダだけを落とした、ファイル単体を落とした等）がその場で分かる。ファイル単体のドロップ・ファイル選択では、ファイル名自体から拾える条件（観察視野番号、ファイル名中の雰囲気・時間・厚さのパターン）だけを事前入力し、「パス情報なし（ファイル名のみ）」と表示する。例えば <span class="mono">261124_44%H2_300h_1mm_研磨やり直し/outer/261124_01_BE_x500_.jpg</span> からは、酸化雰囲気 44%H2、酸化時間 300h、厚さ 1mm、観察断面 outer、備考に条件フォルダ名そのもの、観察視野番号 01（先頭の日付らしい6桁の直後の数字）を推定する。材料はファイル名の略号などからは推測しない（意味が確定できないため空欄）。パスが取れない場合は空欄から手入力でき、詰まることはない。相対パスは条件欄の推定元表示にだけ使い、CSV・注釈PNG・保存ファイル名には記録せず、このブラウザにも保存しない（ページを閉じれば消える）。</li>
           <li><b>記録：</b>測定CSVの末尾に <span class="mono">sample_material</span>、<span class="mono">sample_thickness</span>、<span class="mono">oxidation_atmosphere</span>、<span class="mono">oxidation_time</span>、<span class="mono">observed_section</span>、<span class="mono">observation_field_no</span>、<span class="mono">experiment_note</span>、<span class="mono">condition_source</span>（path＝パス推定、manual＝手入力、path+manual＝推定を手で直した等）の列を追加する（既存列は不変。形状は既存の <span class="mono">sample_shape</span> 列があるため重複列は作らない）。注釈PNGにも実験条件の1行を追加する。保存ファイル名は <span class="mono">measurements_&lt;元の名前&gt;_&lt;条件&gt;_&lt;日時&gt;.csv</span> の形で、条件は雰囲気・時間・観察断面を連結した短い文字列（例：<span class="mono">44pctH2_300h_outer</span>。%は pct に置換し、ファイル名に使えない文字は除去・置換して長さにも上限を設ける）。観察視野番号は元のファイル名に既に含まれているため保存名には追加しない。条件が全部空なら従来のファイル名のまま。注釈PNG・ヒストグラムCSV／PNGも同じ規則で、保存画面のプレビューに実際のファイル名を表示する。</li>
         </ul>
       </section>
@@ -616,6 +618,8 @@
 
       <section class="changelog" aria-labelledby="aboutHistoryH">
         <h3 id="aboutHistoryH">変更履歴</h3>
+        <h4>v1.10.1（2026-12-16）</h4>
+        <p>実験条件まわりの不具合2件を修正した。①ドラッグ＆ドロップで実験条件が入らない：フォルダドロップの走査を堅牢化した（dropイベント直後に <span class="mono">webkitGetAsEntry()</span> を同期取得し、ディレクトリは <span class="mono">readEntries()</span> を空になるまで繰り返して全件を集め、相対パスは落としたルートフォルダ名から組み立てるため、条件フォルダを落とせば「261124_44%H2_300h_1mm_研磨やり直し/outer/261124_01_BE_x500_.jpg」の形で条件フォルダ名が必ず含まれる。相対パスは File オブジェクトへの付加プロパティではなくラッパーで読み込み処理へ渡し、途中で失われないようにした。entry走査が全滅した場合は <span class="mono">dataTransfer.files</span> へフォールバックする）。ファイル単体のドロップ・ファイル選択でも、ファイル名から観察視野番号・雰囲気・時間・厚さを推定して事前入力する。条件欄には推定元（相対パス、または「パス情報なし（ファイル名のみ）」）を小さく表示し、入らなかった理由が分かるようにした（相対パスは表示のみでCSVには記録しない）。②手入力した条件が次の画像に残らない：複数画像は読み込み時点で全画像分の条件が初期化されるため、後から1枚目で手入力しても読み込み済みの2枚目に反映されなかった。画像切替時（「次の画像へ」／「読み込み画像」リスト選択）に、切替先の空欄項目だけを切替元の現在の条件で埋めるようにした（切替先に入力済みの項目は上書きせず、観察視野番号は引き継がず切替先のファイル名推定値を使う。備考は引き継ぐ）。手入力値は画像ごとに保持され、戻っても消えない。CSVの既存列・測定方式・情報帯OCRなどは変更していない。</p>
         <h4>v1.10.0（2026-12-16）</h4>
         <p>実験条件（材料・厚さ・酸化雰囲気・酸化時間・観察断面・観察視野番号・備考。形状は試料形状の選択を自動表示）を画像ごとに設定できる入力欄を右パネルに追加した。入力は任意で空欄でも測定・保存でき、新しい画像では前画像の条件を引き継ぐ（観察視野番号は引き継がない）。フォルダごとドラッグ＆ドロップした場合は相対パスを再帰走査して画像ファイルだけをパス順に読み込み、階層名とファイル名から条件を推定して事前入力する（例：261124_44%H2_300h_1mm_研磨やり直し/outer/261124_01_BE_x500_.jpg → 雰囲気44%H2・時間300h・厚さ1mm・観察断面outer・備考に条件フォルダ名・視野番号01。材料は推測しない）。通常のファイル選択・ファイルのドロップではパスは取得できないため手入力になる。条件はCSV末尾列（sample_material / sample_thickness / oxidation_atmosphere / oxidation_time / observed_section / observation_field_no / experiment_note / condition_source。既存列は不変）が正本で、注釈PNGに実験条件の1行を追加し、保存ファイル名にも雰囲気・時間・観察断面の短い条件文字列を入れる（%→pct、使えない文字は除去・置換、長さ上限あり。条件が全部空なら従来名のまま。視野番号は元の名前にあるため保存名には追加しない）。相対パス自体は記録せず、実験条件はブラウザにも保存しない。</p>
         <h4>v1.9.0（2026-12-16）</h4>
@@ -777,7 +781,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.10.0";
+var APP_VERSION = "v1.10.1";
 var APP_VERSION_DATE = "2026-12-16";
 
 var S = {
@@ -813,6 +817,7 @@ var S = {
   conditionBase: { material: "", thickness: "", atmosphere: "", oxidationTime: "", observedSection: "", fieldNo: "", note: "" }, // 事前入力時点の値（出所判定用）
   conditionBaseSource: "", // 事前入力の出所（path / manual / path+manual / ""）
   conditionSource: "",     // 現在の条件の出所（CSV condition_source）
+  conditionPath: "",       // v1.10.1 推定に使った相対パス（条件欄の表示のみ。CSV・注釈には記録しない）
   detectMode: "span",   // span（始点〜終点・既定）| multi（自動多区間）| substrate | baseline
   boundaryModel: "span", // 現在の boundaries の解釈：span=[始点,終点]の2点 / segments=区間の交互解釈（画像ごとに保持）
   detectedMode: "",      // 現在の boundaries を生成した検出方式（画像ごとに保持。CSV・注釈の記録用）
@@ -1862,7 +1867,9 @@ function decideBandConfirmation(o){
 /* OCR-END */
 
 
-/* CONDITION-START v1.10.0 実験条件（画像ごと。ブラウザには保存しない。相対パス自体は記録しない） */
+/* CONDITION-START v1.10.0 実験条件（画像ごと。ブラウザには保存しない）
+   v1.10.1: 相対パスは条件欄の推定元表示にだけ保持し、CSV・注釈・保存名には記録しない。
+   画像切替時に切替先の空欄項目を切替元の条件で埋める（inheritConditionIntoEntry）。 */
 var COND_FIELDS = ["material", "thickness", "atmosphere", "oxidationTime", "observedSection", "fieldNo", "note"];
 var COND_INPUTS = { material: "condMaterial", thickness: "condThickness", atmosphere: "condAtmosphere",
   oxidationTime: "condOxidationTime", observedSection: "condObservedSection", fieldNo: "condFieldNo", note: "condNote" };
@@ -1902,7 +1909,9 @@ function inferObservationFieldNo(fileName){
 function inferConditionFromPath(relPath, fileName){
   var out = emptyCondition();
   var path = String(relPath || "").replace(/\\/g, "/").replace(/^\//, "");
-  var segments = path ? path.split("/").filter(function(x){ return x !== ""; }) : [];
+  var segments = path ? path.split("/").filter(function(x){ return x !== ""; }).map(function(x){
+    try { return decodeURIComponent(x); } catch (e) { return x; } // %25 等のエンコード済み表記にも対応（44%H2 のような生の % はそのまま）
+  }) : [];
   var folders = segments.slice();
   if (folders.length && fileName && folders[folders.length - 1] === fileName) folders.pop();
   else if (folders.length && /\.(jpe?g|png)$/i.test(folders[folders.length - 1])) folders.pop();
@@ -1928,6 +1937,10 @@ function inferConditionFromPath(relPath, fileName){
     var fm = timeRe.exec(String(fileName).replace(/\.[^.]+$/, ""));
     if (fm) out.oxidationTime = fm[1].replace(/\s+/g, "").replace(/(min|h|s|d)$/i, function(u){ return u.toLowerCase(); });
   }
+  if (!out.thickness && fileName){
+    var thm = thickRe.exec(String(fileName).replace(/\.[^.]+$/, ""));
+    if (thm) out.thickness = thm[1].replace(/\s+/g, "").replace(/MM$/i, "mm");
+  }
   var sectionWords = ["大気側", "母材側", "内面", "外面", "内側", "外側"];
   for (var si = folders.length - 1; si >= 0 && !out.observedSection; si--){
     var seg = folders[si], low = seg.toLowerCase();
@@ -1938,6 +1951,11 @@ function inferConditionFromPath(relPath, fileName){
     if (!out.observedSection && (low.indexOf("outer") >= 0 || low.indexOf("inner") >= 0)){
       out.observedSection = low.indexOf("outer") >= 0 ? "outer" : "inner";
     }
+  }
+  if (!out.observedSection && fileName){
+    var ftoks = String(fileName).toLowerCase().split(/[_\-\s.]+/);
+    if (ftoks.indexOf("outer") >= 0) out.observedSection = "outer";
+    else if (ftoks.indexOf("inner") >= 0) out.observedSection = "inner";
   }
   for (var ni = folders.length - 1; ni >= 0; ni--){
     if (atmosRe.test(folders[ni]) || timeRe.test(folders[ni]) || thickRe.test(folders[ni])){
@@ -1990,6 +2008,40 @@ function mergeConditionForNewImage(prev, prevSource, relPath, fileName){
   }
   return { condition: merged, base: cloneCondition(merged), baseSource: baseSource,
     source: conditionSourceFor(merged, merged, baseSource) };
+}
+/* v1.10.1: 画像切替時の引き継ぎ。複数画像は読み込み時点で全画像分の条件が初期化されるため、
+   後から前画像で手入力しても読み込み済みの次画像には反映されなかった。
+   切替先の空欄項目だけを切替元の現在の条件で埋める（入力済み項目は上書きしない。
+   観察視野番号は引き継がず、切替先のファイル名推定値を使う。備考は引き継ぐ）。 */
+function inheritConditionIntoEntry(fromCond, fromSource, entry){
+  if (!entry) return false;
+  fromCond = cloneCondition(fromCond);
+  var cond = cloneCondition(entry.condition);
+  var base = cloneCondition(entry.conditionBase);
+  var prevEdited = COND_FIELDS.some(function(f){ return cond[f] !== base[f]; });
+  var filled = false;
+  COND_FIELDS.forEach(function(f){
+    if (f === "fieldNo") return;
+    if (!condVal(cond, f) && condVal(fromCond, f)){ cond[f] = fromCond[f]; filled = true; }
+  });
+  var fieldFilled = false;
+  if (!condVal(cond, "fieldNo")){
+    var fn = inferObservationFieldNo(entry.fileName || "");
+    if (fn){ cond.fieldNo = fn; fieldFilled = true; }
+  }
+  if (!filled && !fieldFilled) return false;
+  var parts = [];
+  function addPart(p){ if (p && parts.indexOf(p) < 0) parts.push(p); }
+  String(entry.conditionBaseSource || "").split("+").forEach(addPart);
+  if (prevEdited) addPart("manual");
+  if (filled) String(fromSource || "manual").split("+").forEach(addPart);
+  if (fieldFilled) addPart("path");
+  parts.sort(function(a, b){ return (a === "path" ? 0 : 1) - (b === "path" ? 0 : 1); });
+  entry.condition = cond;
+  entry.conditionBase = cloneCondition(cond);
+  entry.conditionBaseSource = parts.join("+");
+  entry.conditionSource = conditionSourceFor(cond, entry.conditionBase, entry.conditionBaseSource);
+  return true;
 }
 function sanitizeFileNamePart(v, maxLen){
   var out = String(v == null ? "" : v).trim().replace(/%/g, "pct");
@@ -2067,6 +2119,12 @@ function conditionSourceLabel(source){
 function updateConditionSummary(){
   var el = $("condSummary");
   if (el) el.textContent = conditionSummaryText(S.condition);
+  var pth = $("condPathText");
+  if (pth){
+    if (S.conditionPath) pth.textContent = "推定元パス：" + S.conditionPath;
+    else if (S.fileName) pth.textContent = "パス情報なし（ファイル名のみ）。条件フォルダごとドロップすると相対パスから推定します";
+    else pth.textContent = "推定元：—（条件フォルダごとドロップすると相対パスから推定します）";
+  }
   var src = $("condSourceText");
   if (src) src.textContent = "出所：" + conditionSourceLabel(S.conditionSource) +
     (S.conditionSource ? "（CSV condition_source: " + S.conditionSource + "）" : "");
@@ -2103,6 +2161,7 @@ COND_FIELDS.forEach(function(f){
       e.conditionBase = cloneCondition(S.conditionBase);
       e.conditionBaseSource = S.conditionBaseSource;
       e.conditionSource = S.conditionSource;
+      e.conditionPath = S.conditionPath || "";
     }
     updateConditionSummary();
     var sm = $("saveModal");
@@ -2135,7 +2194,12 @@ function hideAddNotice(){
   if (el) el.hidden = true;
 }
 function loadFiles(files){
-  var list = Array.prototype.slice.call(files || []).filter(function(f){ return f; });
+  // v1.10.1: {file, relPath} 形式も受ける。相対パスを File オブジェクトへの付加
+  // プロパティで運ぶと環境によって失われるおそれがあるため、ラッパーで確実に渡す。
+  var list = Array.prototype.slice.call(files || []).filter(function(f){ return f; }).map(function(f){
+    if (f && f.file && typeof f.file === "object") return { file: f.file, relPath: f.relPath || "" };
+    return { file: f, relPath: f._relPath || f.webkitRelativePath || "" };
+  }).filter(function(x){ return x.file; });
   if (!list.length) return;
   // v1.6.3：既に画像がある場合は「追加」モード。現在の画像・測定状態を保持し、
   // 追加した画像へは自動で切り替えない（形状確認ポップアップも出さない）。
@@ -2144,12 +2208,13 @@ function loadFiles(files){
   var startLen = S.images ? S.images.length : 0;
   var addedNames = [];
   var chain = Promise.resolve();
-  list.forEach(function(file){
+  list.forEach(function(item){
+    var file = item.file;
     chain = chain.then(function(){
       return new Promise(function(res){
         var url = URL.createObjectURL(file);
         var img = new Image();
-        img.onload = function(){ URL.revokeObjectURL(url); processImage(img, file.name, file._relPath || file.webkitRelativePath || ""); addedNames.push(file.name); res(); };
+        img.onload = function(){ URL.revokeObjectURL(url); processImage(img, file.name, item.relPath || ""); addedNames.push(file.name); res(); };
         img.onerror = function(){
           URL.revokeObjectURL(url);
           setScaleAlert("err", "画像を読み込めませんでした：" + file.name, "対応形式は .jpg / .png です。");
@@ -2196,7 +2261,7 @@ function loadFiles(files){
    対策として、共通設定は復元で上書きせず、切替前の現在値をそのまま引き継ぐ。
    エントリ側へは snapshotCurrent が「その画像を測定した時点の共通設定」を記録用に書き込むだけとし
    （CSV・注釈の sample_shape 等の記録用）、復元では読み戻さない。 */
-var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","filenameMag","scaleSource","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","autoCorrected","searchLenPx","selected","label","condition","conditionBase","conditionBaseSource","conditionSource"];
+var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","filenameMag","scaleSource","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","autoCorrected","searchLenPx","selected","label","condition","conditionBase","conditionBaseSource","conditionSource","conditionPath"];
 function deepCopyMeasure(o){
   return {
     baseline: (o.baseline||[]).map(function(pt){ return pt.slice(); }),
@@ -2253,6 +2318,7 @@ function restoreEntry(idx){
   var dc = deepCopyMeasure(e);
   SNAP_KEYS.forEach(function(k){ if (!(k in dc)) S[k] = e[k]; });
   Object.keys(dc).forEach(function(k){ S[k] = dc[k]; });
+  S.conditionPath = S.conditionPath || "";
   // v1.6.5：試料形状・パイプ外径・測定モード・検出方式・測定パラメータは全画像共通の基本設定。
   // 復元ではエントリ側の値（読み込み時点の初期値）で上書きせず、切替前の現在値をそのまま引き継ぐ。
   // そのため形状ラジオ／モードラジオ／検出方式は現在の S（＝共通設定）に合わせ直し、
@@ -2302,12 +2368,20 @@ function renderImageList(){
     b.innerHTML = '<span class="nm"></span><span class="st"></span>';
     b.querySelector(".nm").textContent = (idx + 1) + ". " + e.fileName + labelPart;
     b.querySelector(".st").textContent = entryStatus(e);
-    b.addEventListener("click", function(){ if (idx !== S.curIdx){ snapshotCurrent(); restoreEntry(idx); } });
+    b.addEventListener("click", function(){ switchImage(idx); }); // v1.10.1: 切替時に空欄の実験条件を引き継ぐ
     box.appendChild(b);
   });
   updateImageNav();
 }
-function switchImage(idx){ if (idx !== S.curIdx){ snapshotCurrent(); restoreEntry(idx); } }
+function switchImage(idx, opts){
+  if (idx === S.curIdx || !S.images[idx]) return;
+  // v1.10.1: 切替先の空欄の実験条件を切替元の現在の条件で埋める（保存処理などの
+  // 内部切替では opts.inherit=false で無効化し、書き出し中の状態を変えない）。
+  var fromCond = cloneCondition(S.condition), fromSource = S.conditionSource;
+  snapshotCurrent();
+  if (!opts || opts.inherit !== false) inheritConditionIntoEntry(fromCond, fromSource, S.images[idx]);
+  restoreEntry(idx);
+}
 /* ---- v1.6.2: 複数画像時の「次の画像へ」ナビ ----
    1枚だけのときは出さない。最後の画像では無効化して「最後の画像」と表示する。
    進むときは現行の画像切替（snapshotCurrent → restoreEntry）を使い、その画像の状態を復元する。
@@ -2431,6 +2505,7 @@ function processImage(img, name, relPath){
   S.conditionBase = mergedCond.base;
   S.conditionBaseSource = mergedCond.baseSource;
   S.conditionSource = mergedCond.source;
+  S.conditionPath = (relPath && String(relPath).indexOf("/") >= 0) ? String(relPath).replace(/^\//, "") : "";
   S.detectMode = $("detectModeSelect").value || "span";
   S.detectedMode = "";
   S.boundaryModel = (S.detectMode === "span") ? "span" : "segments";
@@ -3843,7 +3918,7 @@ async function runUnifiedSave(){
   var results = [];
   try {
     for (var t = 0; t < idxs.length; t++){
-      if (idxs[t] !== S.curIdx){ switchImage(idxs[t]); await sleepMs(90); }
+      if (idxs[t] !== S.curIdx){ switchImage(idxs[t], { inherit: false }); await sleepMs(90); }
       if (items.indexOf("csv") >= 0){
         results.push(await saveBlobDetailed(buildMeasurementsCsvBlob(S), buildSaveFileName("measurements", S, saveTs, "csv")));
       }
@@ -3863,7 +3938,7 @@ async function runUnifiedSave(){
       }
     }
   } finally {
-    if (startIdx >= 0 && startIdx !== S.curIdx) switchImage(startIdx);
+    if (startIdx >= 0 && startIdx !== S.curIdx) switchImage(startIdx, { inherit: false });
     btn.disabled = false; btn.textContent = "保存する";
   }
   var okN = results.filter(function(r){ return r.ok; }).length;
@@ -4548,18 +4623,30 @@ function droppedFiles(ev){
   return out;
 }
 
-/* DROP-START v1.10.0 フォルダごとドロップ：webkitGetAsEntry で再帰走査し、画像ファイルのみを相対パス順に集める。
-   相対パスは実験条件の推定にだけ使い、保持・記録はしない。 */
+/* DROP-START v1.10.0 フォルダごとドロップ。v1.10.1 で堅牢化：
+   - drop イベント直後に dataTransfer.items の webkitGetAsEntry() を同期取得する
+     （非同期になると items が無効になるブラウザがあるため）。
+   - ディレクトリは createReader().readEntries() を空になるまで繰り返し呼ぶ
+     （Chrome は1回で最大100件しか返さない）。
+   - 相対パスは entry.fullPath 任せにせず、落としたルートフォルダ名から
+     entry.name を連結して組み立てる。条件フォルダを落とせば
+     「261124_44%H2_300h_1mm_研磨やり直し/outer/261124_01_BE_x500_.jpg」になり、
+     outer だけのパスにはならない。
+   - ファイルと相対パスは {file, relPath} のラッパーで返し、File オブジェクトへの
+     付加プロパティには頼らない（環境によって失われるおそれがあるため）。
+   - entry 走査が全滅した場合は dataTransfer.files へフォールバックする。
+   相対パスは実験条件の推定と条件欄の推定元表示にだけ使い、CSV等には記録しない。 */
 function isImageFile(f){
   return /\.(jpe?g|png)$/i.test((f && f.name) || "") || (f && (f.type === "image/jpeg" || f.type === "image/png"));
 }
-function traverseEntry(entry, inDirectory){
+function traverseEntry(entry, parentPath, inDirectory){
   return new Promise(function(resolve){
     if (!entry){ resolve([]); return; }
+    var myPath = parentPath ? parentPath + "/" + entry.name : String(entry.name || "");
     if (entry.isFile){
       entry.file(function(f){
-        f._relPath = String(entry.fullPath || f.name).replace(/^\//, "");
-        resolve((!inDirectory || isImageFile(f)) ? [f] : []);
+        // フォルダ内のファイルだけ相対パスを持たせる（単体ドロップはファイル名のみ扱い）
+        resolve((!inDirectory || isImageFile(f)) ? [{ file: f, relPath: inDirectory ? myPath : "" }] : []);
       }, function(){ resolve([]); });
       return;
     }
@@ -4568,12 +4655,12 @@ function traverseEntry(entry, inDirectory){
       (function readBatch(){
         reader.readEntries(function(entries){
           if (!entries || !entries.length){
-            Promise.all(all.map(function(e){ return traverseEntry(e, true); })).then(function(lists){
+            Promise.all(all.map(function(e){ return traverseEntry(e, myPath, true); })).then(function(lists){
               resolve([].concat.apply([], lists));
             });
           } else {
             all = all.concat(Array.prototype.slice.call(entries));
-            readBatch();
+            readBatch(); // Chrome は1回で最大100件のため、空になるまで繰り返す
           }
         }, function(){ resolve([]); });
       })();
@@ -4585,34 +4672,45 @@ function traverseEntry(entry, inDirectory){
 function collectDroppedFiles(ev){
   var dt = ev.dataTransfer;
   if (!dt) return Promise.resolve([]);
-  var entries = [];
+  // ここは drop ハンドラから同期的に呼ばれる前提。entry の取得はこの場で済ませる。
+  var entries = [], directFiles = [];
   if (dt.items){
     for (var i = 0; i < dt.items.length; i++){
       var it = dt.items[i];
-      if (it.kind === "file" && it.webkitGetAsEntry){
-        var en = it.webkitGetAsEntry();
-        if (en) entries.push(en);
+      if (it.kind !== "file") continue;
+      var en = null;
+      try { en = it.webkitGetAsEntry ? it.webkitGetAsEntry() : null; } catch (e) { en = null; }
+      if (en) entries.push(en);
+      else if (it.getAsFile){
+        var f0 = it.getAsFile();
+        if (f0) directFiles.push({ file: f0, relPath: f0.webkitRelativePath || "" });
       }
     }
   }
-  function sortByRelPath(files){
-    return files.sort(function(a, b){
-      return String(a._relPath || a.name).localeCompare(String(b._relPath || b.name), undefined, { numeric: true });
+  var fallbackFiles = droppedFiles(ev).map(function(f){
+    return { file: f, relPath: f.webkitRelativePath || "" };
+  });
+  function sortByRelPath(items){
+    return items.sort(function(a, b){
+      return String(a.relPath || a.file.name).localeCompare(String(b.relPath || b.file.name), undefined, { numeric: true });
     });
+  }
+  function hasAnyPath(items){
+    return items.some(function(x){ return x.relPath && x.relPath.indexOf("/") >= 0; });
   }
   if (entries.length){
-    return Promise.all(entries.map(function(e){ return traverseEntry(e, false); })).then(function(lists){
-      return sortByRelPath([].concat.apply([], lists));
+    return Promise.all(entries.map(function(e){ return traverseEntry(e, "", false); })).then(function(lists){
+      var items = [].concat.apply([], lists).concat(directFiles);
+      if (!items.length && fallbackFiles.length){
+        items = fallbackFiles.filter(function(x){ return isImageFile(x.file); });
+      }
+      if (hasAnyPath(items)) items = sortByRelPath(items.filter(function(x){ return isImageFile(x.file); }));
+      return items;
     });
   }
-  var files = droppedFiles(ev);
-  var hasRel = false;
-  files.forEach(function(f){
-    f._relPath = f.webkitRelativePath || f.name;
-    if (f.webkitRelativePath) hasRel = true;
-  });
-  if (hasRel) files = sortByRelPath(files.filter(isImageFile));
-  return Promise.resolve(files);
+  if (directFiles.length) return Promise.resolve(directFiles);
+  if (hasAnyPath(fallbackFiles)) fallbackFiles = sortByRelPath(fallbackFiles.filter(function(x){ return isImageFile(x.file); }));
+  return Promise.resolve(fallbackFiles);
 }
 /* DROP-END */
 function setDragVisual(on){
