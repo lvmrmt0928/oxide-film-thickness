@@ -261,6 +261,10 @@
   .band-crop-wrap .hint{color:#b9c8c2 !important}
   .band-compare{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:9px 11px}
   #bandConfirmModal{z-index:65}
+  /* ---- v1.11.0 実験条件ポップアップ／復活ボタン ---- */
+  #conditionModal{z-index:62}
+  .cond-hide-label{display:flex;gap:9px;align-items:center;font-size:12.5px;color:var(--ink2);margin-top:10px;cursor:pointer}
+  .cond-hide-label input[type="checkbox"]{width:19px;height:19px;min-height:19px;flex:none;margin:0;accent-color:var(--accent)}
   footer.app-footer{padding:10px 16px calc(14px + max(env(safe-area-inset-bottom, 0px), 0px));font-size:12px;color:var(--ink2);max-width:1560px;margin:0 auto;width:100%;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--line)}
   .app-footer .foot-left{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   @media (max-width:640px){ .app-footer .foot-left{white-space:normal} }
@@ -303,7 +307,7 @@
   <div class="sticky-head" id="stickyHead">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.10.1 ・ 2026-12-16</span>
+    <span class="ver" id="verBadge">v1.11.0 ・ 2026-12-16</span>
     <div class="filebox">
       <label class="file-label" id="fileLabel"><span id="fileLabelText">📂 画像を開く（複数可）</span><input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -334,6 +338,7 @@
           <button class="tbtn" id="undoBtn" disabled>↩ 1点戻す (U)</button>
           <button class="tbtn primary" id="confirmBtn" disabled>確定 (Enter)</button>
           <button class="tbtn danger" id="deletePointBtn" disabled hidden title="選択中の垂線の区間（始点〜終点）を削除して膜厚0にします（足点は削除できません）。Delete／Backspaceキーでも削除できます">選択中の区間を削除 (Del)</button>
+          <button class="tbtn primary" id="reviveLineBtn" hidden title="選択中の膜厚0の垂線に始点・終点を置いて復活させます（膜厚0の垂線を右クリックしても復活できます）">この垂線を復活</button>
           <button class="tbtn" id="undoEditBtn" disabled hidden title="直前の点編集（削除・移動・追加）を取り消します">↩ 元に戻す (Ctrl+Z)</button>
           <button class="tbtn danger" id="restartBtn" disabled title="現在の画像の測定（基準線・検出結果・手動修正）を消して、基準線の手順からやり直します。読み込んだ画像とスケール・形状設定は保持されます">最初からやり直し</button>
         </div>
@@ -342,9 +347,9 @@
         <canvas id="view"></canvas>
         <div class="empty" id="emptyState">
           <div class="big">ここにSEM断面画像をドロップ</div>
-          <p>読み込むと、下部の黒帯（情報帯）から倍率・スケール実長・撮影条件を読み取り、スケールバーを自動検出してµm換算を行います。ファイル名と突合できない場合は確認画面が出ます。そのあと基準線をクリックで指定します。条件フォルダごとドロップすると、相対パス（条件フォルダ名を含む）から実験条件（雰囲気・時間・厚さ・観察断面など）を推定して事前入力します。ファイル単体ではファイル名から観察視野番号などを推定します。</p>
+          <p>読み込むと、下部の黒帯（情報帯）から倍率・スケール実長・撮影条件を読み取り、スケールバーを自動検出してµm換算を行います。ファイル名と突合できない場合は確認画面が出ます。そのあと試料形状（初回のみ）と実験条件のポップアップで条件を入力し、基準線をクリックで指定します。条件フォルダごとドロップした場合は相対パスから推定した条件が、ファイル単体ではファイル名から推定した観察視野番号などがポップアップに事前入力されます。</p>
         </div>
-        <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 始点・終点をドラッグで調整 ／ 膜厚0の垂線は選択して右クリックで復活 ／ 点を選択して Delete で区間削除 ／ Ctrl+Z で元に戻す</div>
+        <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 始点・終点をドラッグで調整 ／ 膜厚0の垂線を右クリックで復活 ／ 点を選択して Delete で区間削除 ／ Ctrl+Z で元に戻す</div>
         <div class="scale-chip-wrap" id="scaleChipWrap" hidden>
           <button type="button" class="scale-chip" id="scaleChip" aria-expanded="false" title="クリックでスケールバーの拡大図を表示／非表示"><span class="dot" aria-hidden="true"></span><span id="scaleChipText">スケールバー —</span><span class="chev" aria-hidden="true">詳細 ▾</span></button>
           <div class="scale-popup" id="scalePopup" hidden>
@@ -434,7 +439,7 @@
       <div class="card acc closed" id="conditionCard">
         <button type="button" class="acc-head">実験条件（画像ごと）<span class="cond-summary" id="condSummary">未入力</span><span class="chev" aria-hidden="true">▾</span></button>
         <div class="acc-body">
-        <p class="hint" style="font-size:11.5px;color:var(--ink2);margin:0 0 6px">入力は任意です。空欄でも測定・保存できます。条件フォルダごとドロップすると相対パスから推定して事前入力します（ファイル単体・ファイル選択ではパスは取得できないため、ファイル名から観察視野番号などを推定し、残りは手入力してください）。画像を切り替えると、切替先の空欄項目を切替元の条件で埋めます（入力済みの項目と観察視野番号は上書きしません）。条件はCSV末尾列が正本で、保存ファイル名には雰囲気・時間・観察断面を短く入れ、注釈PNGにも1行記録します。相対パスは下の推定元表示にだけ使い、CSV・注釈・保存ファイル名には記録せず、このブラウザにも保存しません。</p>
+        <p class="hint" style="font-size:11.5px;color:var(--ink2);margin:0 0 6px">入力は任意です。空欄でも測定・保存できます。画像を読み込むと実験条件ポップアップが出るので、そこでまとめて入力できます（パス推定・前画像の条件が事前入力されます）。ここでは画像ごとに後から直せます。画像を切り替えると、切替先の空欄項目を切替元の条件で埋めます（入力済みの項目と観察視野番号は上書きしません）。条件はCSV末尾列が正本で、保存ファイル名には雰囲気・時間・観察断面を短く入れ、注釈PNGにも1行記録します。相対パスは下の推定元表示にだけ使い、CSV・注釈・保存ファイル名には記録せず、このブラウザにも保存しません。</p>
         <p class="cond-path" id="condPathText">推定元：—（条件フォルダごとドロップすると相対パスから推定します）</p>
         <div class="row2">
           <div class="field"><label for="condMaterial">材料</label><input type="text" id="condMaterial" placeholder="例：合金名・材料名" autocomplete="off"></div>
@@ -447,6 +452,7 @@
         </div>
         <div class="field" style="margin-bottom:0"><label for="condNote">備考</label><input type="text" id="condNote" placeholder="例：条件フォルダ名・研磨やり直しなど" autocomplete="off"></div>
         <p class="cond-source" id="condSourceText">出所：未入力</p>
+        <label class="cond-hide-label"><input type="checkbox" id="condPopupToggle" checked>画像を読み込んだときに実験条件ポップアップを表示する</label>
         </div>
       </div>
       <div class="card acc" id="scaleCard">
@@ -504,26 +510,26 @@
         <button type="button" class="acc-head">操作のしかた<span class="chev" aria-hidden="true">▾</span></button>
         <div class="acc-body">
         <ul>
-          <li><b>試料形状：</b>最初の読み込み時（ファイル選択でもドラッグ＆ドロップでも）に形状の確認画面が出ます（前回の形状と外径が初期値です）。2枚目以降は確認画面を出さず、形状・パイプ外径・測定モード・測定パラメータは全画像共通の設定としてそのまま引き継がれます。形状とパイプ外径は右パネルでもいつでも変更でき、変更すると以降の画像にも引き継がれます（このブラウザに保存されます。保存されるのはこの設定のみです）。基準線の確定後に外径を変えた場合は、右パネルに「再フィット」ボタンが出ます（再検出すると手動修正はリセットされます）。</li>
+          <li><b>試料形状：</b>最初の読み込み時（ファイル選択でもドラッグ＆ドロップでも）に形状の確認画面が出ます（前回の形状と外径が初期値です）。続けて実験条件ポップアップが出ます。2枚目以降は形状確認画面を出さず、形状・パイプ外径・測定モード・測定パラメータは全画像共通の設定としてそのまま引き継がれます。形状とパイプ外径は右パネルでもいつでも変更でき、変更すると以降の画像にも引き継がれます（このブラウザに保存されます。保存されるのはこの設定のみです）。基準線の確定後に外径を変えた場合は、右パネルに「再フィット」ボタンが出ます（再検出すると手動修正はリセットされます）。</li>
           <li><b>手順2（板状）：</b>端面を2点クリックすると直線として自動確定。<b>（パイプ状）：</b>端面に沿って3点以上（2点でも可）クリックし <kbd>Enter</kbd> で円弧フィット。<b>（自由）：</b>クリックで点を追加し <kbd>Enter</kbd> で確定。<kbd>U</kbd>で1点戻せます。</li>
           <li><b>手順3：</b>基準線確定直後のポップアップで測定モードと垂線間隔を選択 → 皮膜がある側を1点クリックで、垂線と境界を自動検出。モードと間隔は右パネルでも変更可能（検出後は再検出で反映）。</li>
           <li><b>測定結果：</b>詳細（統計・垂線ごとの表）は画像の下に表示。膜厚頻度分布モードではヒストグラムも画像の下に常時表示（ビン幅・縦軸の切替はヒストグラムのすぐ下）。表の行クリックで画像側の点を選択可能。右パネルには結果サマリー（平均±SDと保存ボタン）を表示。</li>
           <li><b>複数画像：</b>右上のボタンは、画像が未読込のときだけ大きな「画像を開く（複数可）」で、読み込み後は小さな「画像を追加」に変わります。「画像を追加」で選んだ画像は置き換えではなくリストの末尾に追加され、現在の画像と測定状態はそのまま保持されます（表示は切り替わりません。追加したことは右上に表示されます）。追加した画像も「次の画像へ」の対象になります。複数枚読み込むと、右パネルの結果サマリーの下と測定結果の下に「次の画像へ」ボタンと現在位置（例：2 / 5枚目）が出ます。押すと次の画像の状態を復元します（未測定なら基準線から、測定済みなら結果表示）。最後の画像ではボタンは「最後の画像」となり押せません。1枚だけのときは表示されません。戻る場合は右の「読み込み画像」から選択してください。次の画像へ進むとき、形状確認は出しません（形状は保存済み設定を引き継ぎます）。</li>
           <li><b>手順4：</b>境界点を直接<b>ドラッグ＆ドロップ</b>で移動できます。移動はその点の<b>垂線方向だけ</b>に拘束され、マウスを横に動かしても点は垂線から外れません。クリックで選択（黄色）→ 別の場所をクリック、でも移動できます（クリック位置は垂線へ射影されます）。選択中は<b>矢印キー</b>で垂線方向の距離を調整できます（上／右で＋1px、下／左で−1px、<kbd>Shift</kbd>＋矢印で10px）。</li>
           <li>基準線上の<b>足点は移動できません</b>（クリックはその垂線を選択するだけです）。境界点は<b>基準線を越えて反対側へも</b>ドラッグできます（膜厚は区間の長さの合計として計算されます）。</li>
-          <li><b>始点〜終点方式（既定）：</b>各垂線には始点と終点の2点だけがあり、途中の非連続部も膜厚に含めます。始点・終点ともドラッグ／クリック／矢印キーで垂線方向に移動でき、交差したら自動で並べ替えます。右クリックの区間追加は行いません（膜厚0の垂線を選択して右クリックすると始点・終点を置いて復活できます）。<b>自動多区間方式：</b>皮膜が途切れている箇所は、点を選択中に<b>右クリック</b>で境界点を追加すると、区間が交互に合計されます。</li>
+          <li><b>始点〜終点方式（既定）：</b>各垂線には始点と終点の2点だけがあり、途中の非連続部も膜厚に含めます。始点・終点ともドラッグ／クリック／矢印キーで垂線方向に移動でき、交差したら自動で並べ替えます。右クリックの区間追加は行いません（膜厚0の垂線を右クリックすると、事前に選択しなくても最も近い膜厚0の垂線が、基準線から右クリック位置までの見える長さの区間で復活します。選択中の垂線が膜厚0のときはツールバーの「この垂線を復活」ボタンでも復活できます）。<b>自動多区間方式：</b>皮膜が途切れている箇所は、点を選択中に<b>右クリック</b>で境界点を追加すると、区間が交互に合計されます。</li>
           <li><b>点の削除：</b>消したい境界点を選択して <kbd>Delete</kbd>／<kbd>Backspace</kbd> を押すか、ツールバーの削除ボタン（始点〜終点方式では「選択中の区間を削除」、自動多区間方式では「選択中の点を削除」）を押してください。始点〜終点方式ではその垂線の区間全体が消えて膜厚0になり、自動多区間方式ではその点だけが消えて残りの点で区間と膜厚が再計算されます（点を全部消した垂線は膜厚0・区間なし）。基準線上の足点は削除できません。誤って消した場合は <kbd>Ctrl</kbd>＋<kbd>Z</kbd>（Macは <kbd>Cmd</kbd>＋<kbd>Z</kbd>）または「元に戻す」ボタンで、直前の削除・移動・追加を取り消せます（履歴は最大50件）。</li>
           <li><kbd>Esc</kbd>で選択解除。<b>トラックパッド：</b>二本指スクロールは画面移動（パン）で、拡大縮小はしません。ピンチ操作（または <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイール）だけが段階ズーム（1.25倍刻み、アニメーションなし）です。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を押して「スクロール：ズーム」に切り替えてください。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも画面を移動できます。拡大中も画像は表示枠から完全に出ていかず、画像端で止まります。</li>
           <li><b>スケールバー確認：</b>画面右上の小さなチップ（例「スケールバー 53px = 10µm」）が常時表示です。チップをクリックしたときだけ情報帯の拡大図（検出枠つき）が小さく表示され、×ボタンや再クリックで閉じられます。チップ自体はツールバーの「スケール表示」ボタンで表示／非表示を切り替えられます。</li>
           <li><b>スケールについて：</b>読み込み時に、画像下部の情報帯（黒帯）から倍率・スケール実長・検出器・加速電圧・WDを読み取り、スケールバーの長さ（px）も自動検出します。ファイル名の倍率と情報帯の倍率が一致し、実長も参照値と合えば、そのまま基準線の手順へ進みます。突合できない場合（ファイル名に倍率がない／倍率が一致しない／実長が参照値と違う／情報帯が読めない）は「この倍率であってますか？」の確認画面が出るので、情報帯の拡大図と読み取り値を確認し、必要なら直して確定してください（「後で右パネルで入力」で閉じ、右パネル「スケール換算」で直すこともできます）。同じ組み合わせはセッション中は再確認しません。読み取った撮影条件とスケールの出所は右パネル「スケール換算」に表示され、CSV末尾列と注釈画像に記録されます。</li>
-          <li><b>実験条件：</b>右パネル「実験条件」で、材料・厚さ・酸化雰囲気・酸化時間・観察断面・観察視野番号・備考を画像ごとに設定できます（形状は試料形状の選択が自動で表示されます）。入力は任意で、空欄でも測定・保存できます。条件フォルダごとドラッグ＆ドロップすると、条件フォルダ名を含む相対パスから条件を推定して事前入力します（推定に使った相対パスは条件欄に小さく表示されます）。通常のファイル選択・ファイル単体のドロップではブラウザの仕様でパスは取得できないため、ファイル名から観察視野番号・雰囲気・時間などを推定し、残りは手入力してください（その場合は「パス情報なし（ファイル名のみ）」と表示されます）。複数画像を読み込んだ後に1枚目で条件を手入力しても、「次の画像へ」や「読み込み画像」の選択で切り替えた先の空欄項目がその条件で埋まります（切替先に入力済みの項目は上書きせず、観察視野番号は引き継がず切替先のファイル名推定値を使います）。保存時はCSV末尾列（正本）・注釈PNGの実験条件行・保存ファイル名（雰囲気・時間・観察断面の短い文字列。例：44pctH2_300h_outer）に反映されます。条件が全部空なら従来のファイル名のままです。</li>
+          <li><b>実験条件：</b>画像を読み込むと（ファイル選択／ファイル・フォルダのドラッグ＆ドロップのいずれでも）実験条件ポップアップが出ます。流れは読み込み→倍率確認（必要な場合のみ）→試料形状（初回のみ）→実験条件→基準線です。複数枚を一度に読み込んだ場合はポップアップは1回だけで、材料・厚さ・酸化雰囲気・酸化時間・観察断面・備考を読み込んだ全画像の空欄項目へ適用します（入力済みの項目は上書きしません。観察視野番号は聞かず、ファイル名から画像ごとに自動で入ります）。追加読み込みのときも出て、現在の画像の条件が事前入力されます。事前入力はパス推定＞前画像からの引き継ぎ＞空欄の優先順です。「確定」（Enter）／「スキップ（後で右パネルで入力）」（Esc）で進み、入力は任意です。「次回から表示しない」にチェックすると設定として保存され、右パネル入力のみになります（右パネル「実験条件」のチェックで再表示できます）。右パネルでは材料・厚さ・酸化雰囲気・酸化時間・観察断面・観察視野番号・備考を画像ごとに後から直せます（形状は試料形状の選択が自動で表示されます）。条件フォルダごとドロップした場合は相対パスから推定した条件が事前入力され、推定に使った相対パスは条件欄に小さく表示されます。通常のファイル選択・ファイル単体のドロップではパスは取得できないため、ファイル名から観察視野番号などを推定します（その場合は「パス情報なし（ファイル名のみ）」と表示されます）。複数画像を読み込んだ後に1枚目で条件を手入力しても、「次の画像へ」や「読み込み画像」の選択で切り替えた先の空欄項目がその条件で埋まります（切替先に入力済みの項目は上書きせず、観察視野番号は引き継がず切替先のファイル名推定値を使います）。保存時はCSV末尾列（正本）・注釈PNGの実験条件行・保存ファイル名（雰囲気・時間・観察断面の短い文字列。例：44pctH2_300h_outer）に反映されます。条件が全部空なら従来のファイル名のままです。</li>
           <li><b>最初からやり直し：</b>ツールバーの「最初からやり直し」は、画像を読み込んでいればどの手順でも押せます。押すと現在の画像の測定（基準線・検出結果・手動修正）だけが消え、基準線の手順からやり直せます。読み込んだ画像とスケール・形状設定は保持されます。</li>
         </ul>
         </div>
       </div>
     </aside>
   </div>
-  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.10.1（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
+  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.11.0（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
 </div>
 
 <!-- v1.7.0 このツールについて：単一HTML内の埋め込みページ。測定状態は保持したまま表示／非表示を切り替える -->
@@ -531,7 +537,7 @@
   <div class="about-inner">
     <div class="about-head">
       <h2 id="aboutTitle">このツールについて</h2>
-      <span class="about-ver">v1.10.1 ・ 2026-12-16</span>
+      <span class="about-ver">v1.11.0 ・ 2026-12-16</span>
       <button type="button" class="about-back" id="aboutCloseBtnTop">← 測定画面に戻る</button>
     </div>
     <div class="about-body">
@@ -540,7 +546,7 @@
       <section aria-labelledby="aboutHowtoH">
         <h3 id="aboutHowtoH">使い方の概要</h3>
         <div class="about-steps">
-          <div class="about-step"><div class="n">手順 1</div><div class="t">画像とスケール</div><p>SEM画像を開く（複数可）。下部の情報帯から倍率・スケール実長・検出器・加速電圧・WDを読み取り、スケールバーを自動検出してµm換算する。ファイル名と突合できない場合は確認画面で内容を確認する。</p></div>
+          <div class="about-step"><div class="n">手順 1</div><div class="t">画像とスケール</div><p>SEM画像を開く（複数可）。下部の情報帯から倍率・スケール実長・検出器・加速電圧・WDを読み取り、スケールバーを自動検出してµm換算する。ファイル名と突合できない場合は確認画面で内容を確認する。続けて実験条件ポップアップで条件を入力する（任意）。</p></div>
           <div class="about-step"><div class="n">手順 2</div><div class="t">基準線（母材端面）</div><p>試料形状を確認する。板状は端面を2点クリックで直線確定。パイプ状は端面に沿って3点以上クリックし Enter で円弧フィット。自由はクリックで点を追加し Enter で確定する。</p></div>
           <div class="about-step"><div class="n">手順 3</div><div class="t">皮膜側を指定</div><p>基準線確定直後に測定モード（通常測定／膜厚頻度分布）と垂線間隔を選ぶ。続けて皮膜がある側を1点クリックすると、垂線と境界を自動検出する。</p></div>
           <div class="about-step"><div class="n">手順 4</div><div class="t">確認・修正と結果</div><p>検出結果を確認し、必要な点だけ手動で直す。結果の詳細とヒストグラムは画像の下に表示される。問題なければ「保存」からCSVと注釈PNGを書き出す。</p></div>
@@ -563,9 +569,10 @@
 
 
       <section aria-labelledby="aboutCondH">
-        <h3 id="aboutCondH">実験条件（v1.10.0、v1.10.1で修正）</h3>
+        <h3 id="aboutCondH">実験条件（v1.10.0、v1.11.0で読み込み時ポップアップ化）</h3>
         <p>実験条件は、保存ファイル名とCSV／注釈画像の両方に入れる。CSVが構造化された正本（列で絞り込み・集計できる）で、ファイル名は人が一目で識別するための短い条件文字列、注釈画像は見た目で条件が分かる記録とする。</p>
         <ul>
+          <li><b>読み込み時ポップアップ（v1.11.0）：</b>画像を読み込むと（ファイル選択／ファイル・フォルダのドラッグ＆ドロップのいずれでも）、倍率確認（必要な場合のみ）→試料形状（初回のみ）→実験条件の順にポップアップを表示し、その後に基準線の手順へ進む。複数枚を一度に読み込んだ場合は1回だけ表示し、材料・厚さ・酸化雰囲気・酸化時間・観察断面・備考を読み込んだ全画像の空欄項目へ適用する（入力済みの項目は上書きしない）。観察視野番号はポップアップでは聞かず、ファイル名推定のまま画像ごとに保持する。追加読み込みのときも表示し、現在の画像の条件を引き継いで事前入力する。事前入力の優先順位はパス推定＞前画像からの引き継ぎ＞空欄で、形状は選択済み形状を表示のみとする。ボタンは「確定」と「スキップ（後で右パネルで入力）」で、Enterで確定、Escでスキップできる。入力は任意で空欄のまま確定しても進める。「次回から表示しない」チェックは設定としてこのブラウザに保存され（測定データは保存しない）、チェックした場合は右パネル入力のみになる（右パネル「実験条件」のチェックで再表示できる）。ポップアップで入れた値は <span class="mono">condition_source</span> に manual として記録され、パス推定をそのまま確定した場合は path+manual になる。</li>
           <li><b>入力欄（画像ごと）：</b>右パネル「実験条件」に、材料、形状（試料形状の選択を自動表示。板状／パイプ状／自由で、別入力にはしない）、厚さ（例：1mm。パイプ状で空欄ならパイプ外径を表示に使う）、酸化雰囲気、酸化時間、観察断面、観察視野番号、備考を用意する。入力は任意で、空欄でも測定・保存できる。新しい画像では前画像の条件を引き継いで初期値にし、パスから推定できた項目はそちらで上書きする（同じ実験の連番画像で毎回入力させないため）。観察視野番号だけは画像ごとに違う前提で引き継がず、推定値か空欄から始める。複数画像をまとめて読み込んだ後に前画像で条件を手入力した場合も、「次の画像へ」や「読み込み画像」リストの選択で切り替える際に、切替先の空欄項目だけを切替元の条件で埋める（切替先にパス推定値や手入力値がある項目は上書きしない。備考も引き継ぐ。観察視野番号は引き継がず切替先のファイル名推定値を使う）。手入力した値はその画像に保持され、戻ってきても消えない。</li>
           <li><b>フォルダごとドロップでの推定：</b>通常のファイル選択・ファイルのドラッグ＆ドロップでは、ブラウザのプライバシー保護のためフォルダのパスは渡らない。条件フォルダごとドロップした場合のみ相対パスが取れるので、落とした条件フォルダ名自体を含む相対パス（例：条件フォルダ／outer／ファイル名）の各階層とファイル名から条件を推定して事前入力する（確定ではなく編集可能な初期値）。推定に使った相対パスは条件欄に小さく表示するので、条件が入らなかった理由（outer フォルダだけを落とした、ファイル単体を落とした等）がその場で分かる。ファイル単体のドロップ・ファイル選択では、ファイル名自体から拾える条件（観察視野番号、ファイル名中の雰囲気・時間・厚さのパターン）だけを事前入力し、「パス情報なし（ファイル名のみ）」と表示する。例えば <span class="mono">261124_44%H2_300h_1mm_研磨やり直し/outer/261124_01_BE_x500_.jpg</span> からは、酸化雰囲気 44%H2、酸化時間 300h、厚さ 1mm、観察断面 outer、備考に条件フォルダ名そのもの、観察視野番号 01（先頭の日付らしい6桁の直後の数字）を推定する。材料はファイル名の略号などからは推測しない（意味が確定できないため空欄）。パスが取れない場合は空欄から手入力でき、詰まることはない。相対パスは条件欄の推定元表示にだけ使い、CSV・注釈PNG・保存ファイル名には記録せず、このブラウザにも保存しない（ページを閉じれば消える）。</li>
           <li><b>記録：</b>測定CSVの末尾に <span class="mono">sample_material</span>、<span class="mono">sample_thickness</span>、<span class="mono">oxidation_atmosphere</span>、<span class="mono">oxidation_time</span>、<span class="mono">observed_section</span>、<span class="mono">observation_field_no</span>、<span class="mono">experiment_note</span>、<span class="mono">condition_source</span>（path＝パス推定、manual＝手入力、path+manual＝推定を手で直した等）の列を追加する（既存列は不変。形状は既存の <span class="mono">sample_shape</span> 列があるため重複列は作らない）。注釈PNGにも実験条件の1行を追加する。保存ファイル名は <span class="mono">measurements_&lt;元の名前&gt;_&lt;条件&gt;_&lt;日時&gt;.csv</span> の形で、条件は雰囲気・時間・観察断面を連結した短い文字列（例：<span class="mono">44pctH2_300h_outer</span>。%は pct に置換し、ファイル名に使えない文字は除去・置換して長さにも上限を設ける）。観察視野番号は元のファイル名に既に含まれているため保存名には追加しない。条件が全部空なら従来のファイル名のまま。注釈PNG・ヒストグラムCSV／PNGも同じ規則で、保存画面のプレビューに実際のファイル名を表示する。</li>
@@ -594,7 +601,7 @@
         <ul>
           <li><b>境界点の移動：</b>ドラッグ、クリックで選択して別の場所をクリック、または選択中に矢印キーで調整する。移動はその点の垂線方向だけに拘束され、横方向にはずれない。矢印キーは上／右で距離＋、下／左で距離−（<kbd>Shift</kbd>＋矢印で10px）。境界点は基準線を越えて反対側へも動かせる。</li>
           <li><b>足点：</b>基準線上の足点は移動・削除できない。クリックはその垂線を選択するだけ。</li>
-          <li><b>始点・終点の調整（既定方式）：</b>各垂線の始点と終点をドラッグ、クリックで選択して別の場所をクリック、または矢印キーで垂線方向に移動する。始点と終点が交差したら距離順に並べ替え、膜厚はその距離で計算する。右クリックの区間追加は行わない。膜厚0の垂線は、その垂線（足点）を選択して右クリックすると始点・終点を置いて復活できる。</li>
+          <li><b>始点・終点の調整（既定方式）：</b>各垂線の始点と終点をドラッグ、クリックで選択して別の場所をクリック、または矢印キーで垂線方向に移動する。始点と終点が交差したら距離順に並べ替え、膜厚はその距離で計算する。右クリックの区間追加は行わない。膜厚0の垂線は、事前に選択しなくてもその垂線の近くを右クリックすると最も近い膜厚0の垂線が復活する。復活時は始点を基準線（距離0）、終点を右クリック位置とし（基準線の反対側を右クリックした場合は始点が右クリック位置、終点が距離0）、右クリック位置が基準線に近すぎる場合は最低10px程度の長さを持たせる。始点・終点はその後ドラッグで調整でき、Undoで復活を取り消せる。選択中の垂線が膜厚0の場合はツールバーの「この垂線を復活」ボタンでも復活できる。MacのCtrl+クリックでも同じで、右クリック前のクリックで選択は変わらない。</li>
           <li><b>区間の追加（自動多区間方式）：</b>皮膜が途切れている箇所は、点を選択中に右クリックで境界点を追加する。区間は交互に合計される。</li>
           <li><b>点の削除：</b>境界点を選択して <kbd>Delete</kbd>／<kbd>Backspace</kbd>、または削除ボタン（始点〜終点方式では「選択中の区間を削除」、自動多区間方式では「選択中の点を削除」）。始点〜終点方式ではその垂線の区間全体が消えて膜厚0になり、自動多区間方式ではその点だけが消えて残りの点で区間・膜厚・統計・ヒストグラムを再計算する。全点削除時は膜厚0・区間数0としてCSVにも記録される。</li>
           <li><b>元に戻す：</b><kbd>Ctrl</kbd>＋<kbd>Z</kbd>（Macは <kbd>Cmd</kbd>＋<kbd>Z</kbd>）または「元に戻す」ボタンで、直前の削除・移動・追加を取り消せる。履歴は最大50件。<kbd>U</kbd> は手順2で1点戻す。<kbd>Esc</kbd> で選択解除。</li>
@@ -608,7 +615,7 @@
       <section aria-labelledby="aboutDataH">
         <h3 id="aboutDataH">保存されるもの・されないもの</h3>
         <ul>
-          <li><b>保存されるもの（このブラウザの localStorage）：</b>試料形状、パイプ外径、測定モード、検出方式など設定のみ。次の画像・次回起動でも使うために保持する。</li>
+          <li><b>保存されるもの（このブラウザの localStorage）：</b>試料形状、パイプ外径、測定モード、検出方式、実験条件ポップアップを表示するかどうかなど設定のみ。次の画像・次回起動でも使うために保持する。</li>
           <li><b>保存されないもの：</b>測定データ、実験条件の入力値、読み込んだ画像そのもの。ページを閉じると測定状態は残らない。必要な結果は「保存」から書き出す（実験条件は測定結果と一緒にCSV・注釈PNG・保存ファイル名へ書き出される）。</li>
           <li><b>保存で書き出すもの：</b>測定CSV（情報帯から読み取った撮影条件とスケールの出所、実験条件を末尾列に含む）、注釈PNG（撮影条件と実験条件の行を含む）。保存ファイル名には実験条件（雰囲気・時間・観察断面）を短く入れる。膜厚頻度分布モードではヒストグラムCSVとヒストグラム画像PNGも選べる。保存先フォルダを選び、保存するものをチェックで選ぶ（初期状態は全てON）。複数画像では対象を「この画像のみ／測定済みの全画像」から選べる。</li>
           <li><b>外部送信：</b>なし。画像はこのブラウザの中だけで処理し、サーバーへ送信・保存されることはない。</li>
@@ -618,6 +625,8 @@
 
       <section class="changelog" aria-labelledby="aboutHistoryH">
         <h3 id="aboutHistoryH">変更履歴</h3>
+        <h4>v1.11.0（2026-12-16）</h4>
+        <p>2点を直した。①膜厚0の垂線の復活：従来は事前にその垂線を選択しておく必要があり（狭間隔では足点の選択が難しい）、復活しても始点＝終点＝右クリック位置の長さ0区間を作るため見た目に何も起きず、重なった2点は掴みにくかった。事前選択なしで膜厚0の垂線の近く（垂線の線分への距離が画面上で一定以内）を右クリックしたら、最も近い膜厚0の垂線を復活させるようにした。復活時は始点を基準線（距離0）、終点を右クリック位置とする見える長さの区間を作り（基準線の反対側なら始点＝右クリック位置、終点＝距離0。基準線に近すぎる場合は最低10px程度の長さを持たせる）、始点・終点はその後ドラッグで調整できる。MacのCtrl+クリックでも、右クリック前のクリックで選択が変わって復活対象がずれないようにした。選択中の垂線が膜厚0の場合はツールバーに「この垂線を復活」ボタンも出す（右クリックが使えない環境の逃げ道）。案内文は「膜厚0の垂線を右クリックで復活」に更新し、復活はUndoで取り消せる。自動多区間方式の右クリック区間追加は従来どおり。②実験条件は読み込み時ポップアップで入れる：実機ではフォルダごとドロップしても条件が入らなかったため、推定に頼らず読み込み時に聞く形へ変更した。画像を読み込んだとき（ファイル選択／ファイル・フォルダのドラッグ＆ドロップのいずれでも）、読み込み→倍率確認（必要な場合のみ）→試料形状（初回のみ）→実験条件→基準線の順に表示し、モーダルは重ねない。複数枚を一度に読み込んだ場合はポップアップは1回だけで、材料・厚さ・酸化雰囲気・酸化時間・観察断面・備考を読み込んだ全画像の空欄項目へ適用する（入力済みの項目は上書きせず、観察視野番号は聞かずファイル名推定のまま）。追加読み込みのときも表示し、現在の画像の条件を引き継いで事前入力する。事前入力の優先順位はパス推定＞前画像からの引き継ぎ＞空欄で、形状は選択済み形状を表示のみとする。ボタンは「確定」と「スキップ（後で右パネルで入力）」で、Enterで確定、Escでスキップでき、入力は任意。右パネルの実験条件欄は従来どおり残し、画像ごとに後から直せる。ポップアップで入れた値は condition_source に manual（パス推定をそのまま確定した場合は path+manual）として記録される。「次回から表示しない」チェックを付け、設定としてこのブラウザに保存する（測定データは保存しない）。チェックした場合は右パネル入力のみになる（右パネルのチェックで再表示できる）。CSVの既存列は不変。</p>
         <h4>v1.10.1（2026-12-16）</h4>
         <p>実験条件まわりの不具合2件を修正した。①ドラッグ＆ドロップで実験条件が入らない：フォルダドロップの走査を堅牢化した（dropイベント直後に <span class="mono">webkitGetAsEntry()</span> を同期取得し、ディレクトリは <span class="mono">readEntries()</span> を空になるまで繰り返して全件を集め、相対パスは落としたルートフォルダ名から組み立てるため、条件フォルダを落とせば「261124_44%H2_300h_1mm_研磨やり直し/outer/261124_01_BE_x500_.jpg」の形で条件フォルダ名が必ず含まれる。相対パスは File オブジェクトへの付加プロパティではなくラッパーで読み込み処理へ渡し、途中で失われないようにした。entry走査が全滅した場合は <span class="mono">dataTransfer.files</span> へフォールバックする）。ファイル単体のドロップ・ファイル選択でも、ファイル名から観察視野番号・雰囲気・時間・厚さを推定して事前入力する。条件欄には推定元（相対パス、または「パス情報なし（ファイル名のみ）」）を小さく表示し、入らなかった理由が分かるようにした（相対パスは表示のみでCSVには記録しない）。②手入力した条件が次の画像に残らない：複数画像は読み込み時点で全画像分の条件が初期化されるため、後から1枚目で手入力しても読み込み済みの2枚目に反映されなかった。画像切替時（「次の画像へ」／「読み込み画像」リスト選択）に、切替先の空欄項目だけを切替元の現在の条件で埋めるようにした（切替先に入力済みの項目は上書きせず、観察視野番号は引き継がず切替先のファイル名推定値を使う。備考は引き継ぐ）。手入力値は画像ごとに保持され、戻っても消えない。CSVの既存列・測定方式・情報帯OCRなどは変更していない。</p>
         <h4>v1.10.0（2026-12-16）</h4>
@@ -703,6 +712,30 @@
   </div>
 </div>
 
+<!-- v1.11.0 実験条件モーダル：画像読み込み時に提示する（倍率確認→形状→実験条件→基準線） -->
+<div class="modal-overlay" id="conditionModal" hidden role="dialog" aria-modal="true" aria-labelledby="conditionModalTitle">
+  <div class="modal">
+    <button type="button" class="modal-x" id="conditionModalClose" aria-label="閉じる（後で右パネルで入力）">×</button>
+    <h2 id="conditionModalTitle">実験条件</h2>
+    <p class="steps-line" id="conditionModalSub">入力は任意です</p>
+    <div class="row2">
+      <div class="field"><label for="condModalMaterial">材料</label><input type="text" id="condModalMaterial" placeholder="例：合金名・材料名" autocomplete="off"></div>
+      <div class="field"><label>形状（試料形状の選択）</label><div class="cond-shape-val" id="condModalShape">板状</div></div>
+      <div class="field"><label for="condModalThickness">厚さ</label><input type="text" id="condModalThickness" placeholder="例：1mm" autocomplete="off"></div>
+      <div class="field"><label for="condModalAtmosphere">酸化雰囲気</label><input type="text" id="condModalAtmosphere" placeholder="例：44%H2" autocomplete="off"></div>
+      <div class="field"><label for="condModalOxidationTime">酸化時間</label><input type="text" id="condModalOxidationTime" placeholder="例：300h" autocomplete="off"></div>
+      <div class="field"><label for="condModalObservedSection">観察断面</label><input type="text" id="condModalObservedSection" placeholder="例：outer／大気側" autocomplete="off"></div>
+    </div>
+    <div class="field" style="margin-bottom:0"><label for="condModalNote">備考</label><input type="text" id="condModalNote" placeholder="例：条件フォルダ名・研磨やり直しなど" autocomplete="off"></div>
+    <p class="hint" style="font-size:11px;color:var(--ink3);margin:8px 0 0">空欄の項目だけに適用し、入力済みの項目は上書きしません。観察視野番号はファイル名から画像ごとに自動で入ります。後から右パネル「実験条件」で画像ごとに直せます。</p>
+    <label class="cond-hide-label"><input type="checkbox" id="condModalHideNext">次回から表示しない（右パネル入力のみにする）</label>
+    <div class="modal-btns">
+      <button type="button" class="btn" id="conditionModalSkip">スキップ（後で右パネルで入力）</button>
+      <button type="button" class="btn primary" id="conditionModalOk">確定</button>
+    </div>
+  </div>
+</div>
+
 <!-- v1.6.1 測定モード選択モーダル：基準線確定の直後に提示する -->
 <div class="modal-overlay" id="modeModal" hidden role="dialog" aria-modal="true" aria-labelledby="modeModalTitle">
   <div class="modal">
@@ -781,7 +814,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.10.1";
+var APP_VERSION = "v1.11.0";
 var APP_VERSION_DATE = "2026-12-16";
 
 var S = {
@@ -833,7 +866,8 @@ var S = {
   view: { scale: 1, ox: 0, oy: 0 },
   panning: false, panStart: null, spaceDown: false,
   hoverRow: -1,
-  scaleChipVisible: true, scalePopupOpen: false, wheelPan: true
+  scaleChipVisible: true, scalePopupOpen: false, wheelPan: true,
+  hideConditionPopup: false // v1.11.0 実験条件ポップアップを表示しない設定（設定のみlocalStorage）
 };
 
 var canvas = document.getElementById("view");
@@ -2168,6 +2202,147 @@ COND_FIELDS.forEach(function(f){
     if (sm && !sm.hidden && typeof updateSavePreviews === "function") updateSavePreviews();
   });
 });
+
+/* ---- v1.11.0 実験条件ポップアップ（読み込み時） ----
+   実機ではフォルダごとドロップしても条件が入らなかったため、推定に頼らず
+   読み込み時に聞く。順序は 読み込み→倍率確認（必要時のみ）→形状（初回のみ）
+   →実験条件→基準線。複数枚でも1回だけ表示し、読み込んだ全画像の空欄項目へ
+   適用する（入力済みは上書きしない。観察視野番号は聞かずファイル名推定のまま）。
+   事前入力の優先順位はパス推定＞前画像からの引き継ぎ＞空欄。 */
+var COND_POPUP_FIELDS = ["material", "thickness", "atmosphere", "oxidationTime", "observedSection", "note"];
+var COND_POPUP_INPUTS = { material: "condModalMaterial", thickness: "condModalThickness",
+  atmosphere: "condModalAtmosphere", oxidationTime: "condModalOxidationTime",
+  observedSection: "condModalObservedSection", note: "condModalNote" };
+var pendingConditionResolve = null;
+var pendingConditionContext = null;
+function conditionPopupPrefill(context){
+  var out = {};
+  COND_POPUP_FIELDS.forEach(function(f){
+    var v = "";
+    // 1) パス／ファイル名推定（読み込んだ画像のどれかで推定できた値）
+    (context.addedIdxs || []).forEach(function(idx){
+      if (v) return;
+      var e = S.images[idx]; if (!e) return;
+      var inferred = inferConditionFromPath(e.conditionPath || "", e.fileName || "");
+      if (condVal(inferred, f)) v = inferred[f];
+    });
+    // 2) 読み込んだ画像に既に入っている値（前画像からの引き継ぎを含む）
+    if (!v) (context.addedIdxs || []).forEach(function(idx){
+      if (v) return;
+      var e = S.images[idx];
+      if (e && condVal(e.condition, f)) v = e.condition[f];
+    });
+    // 3) 追加読み込み時の現在の画像の条件
+    if (!v && context.prevCondition && condVal(context.prevCondition, f)) v = context.prevCondition[f];
+    out[f] = v || "";
+  });
+  return out;
+}
+function applyConditionPopupValues(context, values){
+  (context.addedIdxs || []).forEach(function(idx){
+    var e = S.images[idx]; if (!e) return;
+    var cond = cloneCondition(e.condition);
+    var anyValue = false;
+    COND_POPUP_FIELDS.forEach(function(f){
+      var v = values && values[f] != null ? String(values[f]).trim() : "";
+      if (v) anyValue = true;
+      if (v && !condVal(cond, f)) cond[f] = v; // 空欄項目だけに適用し、入力済みは上書きしない
+    });
+    e.condition = cond;
+    if (anyValue && conditionHasAny(cond)){
+      // ポップアップで確定した値は manual。パス推定をそのまま確定した場合は
+      // 既存の出所に manual を足して path+manual にする（既存の判定を維持）。
+      var parts = String(e.conditionBaseSource || "").split("+").filter(function(x){ return x; });
+      if (parts.indexOf("manual") < 0) parts.push("manual");
+      parts.sort(function(a, b){ return (a === "path" ? 0 : 1) - (b === "path" ? 0 : 1); });
+      e.conditionBase = cloneCondition(cond);
+      e.conditionBaseSource = parts.join("+");
+      e.conditionSource = conditionSourceFor(cond, e.conditionBase, e.conditionBaseSource);
+    }
+    if (idx === S.curIdx){
+      S.condition = cloneCondition(e.condition);
+      S.conditionBase = cloneCondition(e.conditionBase);
+      S.conditionBaseSource = e.conditionBaseSource || "";
+      S.conditionSource = e.conditionSource || "";
+      syncConditionUI();
+    }
+  });
+}
+function closeConditionModal(confirmed){
+  var modal = $("conditionModal");
+  if (modal) modal.hidden = true;
+  var context = pendingConditionContext;
+  var resolve = pendingConditionResolve;
+  pendingConditionContext = null;
+  pendingConditionResolve = null;
+  if (context){
+    var hideNext = $("condModalHideNext");
+    if (hideNext && hideNext.checked){
+      S.hideConditionPopup = true;
+      saveShapeSettings(); // 設定のみ保存（測定データ・条件の入力値は保存しない）
+      syncConditionPopupToggle();
+    }
+    if (confirmed){
+      var values = {};
+      COND_POPUP_FIELDS.forEach(function(f){
+        var el = $(COND_POPUP_INPUTS[f]);
+        values[f] = el ? el.value : "";
+      });
+      applyConditionPopupValues(context, values);
+    }
+  }
+  if (resolve) resolve(!!confirmed);
+}
+function showConditionModal(context){
+  if (!context || !context.addedIdxs || !context.addedIdxs.length) return Promise.resolve(false);
+  if (S.hideConditionPopup) return Promise.resolve(false); // 「次回から表示しない」設定時は右パネル入力のみ
+  return new Promise(function(resolve){
+    pendingConditionContext = context;
+    pendingConditionResolve = resolve;
+    var n = context.addedIdxs.length;
+    $("conditionModalTitle").textContent = n > 1
+      ? "実験条件（全" + n + "枚に適用。観察視野番号は画像ごとに自動）"
+      : "実験条件（観察視野番号は画像ごとに自動）";
+    $("conditionModalSub").textContent = context.appendMode
+      ? "追加した画像の実験条件を入力（現在の画像の条件を事前入力済み）。入力は任意です"
+      : "実験条件を入力。入力は任意で、空欄のまま確定しても進めます";
+    var prefill = conditionPopupPrefill(context);
+    COND_POPUP_FIELDS.forEach(function(f){
+      var el = $(COND_POPUP_INPUTS[f]);
+      if (el) el.value = prefill[f] || "";
+    });
+    var dia = parseFloat(($("pipeDiaInput") || {}).value);
+    $("condModalShape").textContent = shapeLabelShort(S.shape) +
+      (S.shape === "pipe" && dia > 0 ? "（外径 " + dia + "mm）" : "");
+    $("condModalHideNext").checked = false;
+    $("conditionModal").hidden = false;
+    setMsg("実験条件を入力", "入力は任意。スキップもできます");
+    var firstEmpty = null;
+    COND_POPUP_FIELDS.forEach(function(f){
+      if (!firstEmpty && !prefill[f]) firstEmpty = $(COND_POPUP_INPUTS[f]);
+    });
+    var focusEl = firstEmpty || $("condModalMaterial");
+    setTimeout(function(){ try { focusEl.focus(); } catch (e) {} }, 30);
+  });
+}
+function syncConditionPopupToggle(){
+  var t = $("condPopupToggle");
+  if (t) t.checked = !S.hideConditionPopup;
+}
+$("conditionModalOk").addEventListener("click", function(){ closeConditionModal(true); });
+$("conditionModalSkip").addEventListener("click", function(){ closeConditionModal(false); });
+$("conditionModalClose").addEventListener("click", function(){ closeConditionModal(false); });
+$("conditionModal").addEventListener("keydown", function(ev){
+  if (ev.key === "Escape"){ ev.preventDefault(); closeConditionModal(false); }
+  else if (ev.key === "Enter" && ev.target && ev.target.tagName === "INPUT" && ev.target.type !== "checkbox"){
+    ev.preventDefault(); closeConditionModal(true);
+  }
+});
+var _condPopupToggle = $("condPopupToggle");
+if (_condPopupToggle) _condPopupToggle.addEventListener("change", function(){
+  S.hideConditionPopup = !this.checked;
+  saveShapeSettings();
+});
 /* CONDITION-END */
 
 /* ---------------- 画像読み込み ---------------- */
@@ -2205,6 +2380,7 @@ function loadFiles(files){
   // 追加した画像へは自動で切り替えない（形状確認ポップアップも出さない）。
   var appendMode = !!(S.images && S.images.length);
   var prevIdx = S.curIdx;
+  var prevCondition = cloneCondition(S.condition); // v1.11.0 追加読み込み時の条件ポップアップ事前入力用
   var startLen = S.images ? S.images.length : 0;
   var addedNames = [];
   var chain = Promise.resolve();
@@ -2224,30 +2400,37 @@ function loadFiles(files){
       });
     });
   });
+  var addedIdxs = [];
   chain.then(function(){
     // v1.9.0：読み込んだ画像ごとに、ファイル名と情報帯を突合できないものだけ確認ポップアップを出す
-    // （追加読み込みでも出す。確認済みの組み合わせは出さない）。その後に形状確認へ進む。
-    var addedIdxs = [];
+    // （追加読み込みでも出す。確認済みの組み合わせは出さない）。
+    // v1.11.0：その後に形状確認（初回のみ）→実験条件ポップアップ→基準線の順に進む（モーダルは重ねない）。
     for (var ai = startLen; ai < S.images.length; ai++) addedIdxs.push(ai);
     return processBandConfirmQueue(addedIdxs);
   }).then(function(){
+    if (!addedNames.length || !addedIdxs.length){ updateFileButton(); return null; }
     if (appendMode){
-      // 追加した画像はリスト末尾に入っている。元の画像の表示・測定状態に戻し、追加した旨だけを知らせる
-      if (addedNames.length && prevIdx >= 0 && S.images[prevIdx]) restoreEntry(prevIdx);
-      if (addedNames.length) showAddNotice(addedNames);
-      updateFileButton();
-    } else if (S.imgW && addedNames.length){
-      // v1.7.1：ファイル選択でもドラッグ＆ドロップでもこの初回経路を通り、
-      // 試料形状確認ポップアップを出す（スケール自動確定時。未確定時は手動適用後に提示）。
-      // v1.6.4 修正：初回読み込みでは必ず1枚目（index 0）を表示する。
-      // 従来は processImage が呼ばれるたびに curIdx が末尾へ進むため、複数枚読み込むと最後の画像（2枚目以降）が表示されたままになっていた。
-      if (S.images && S.images.length) restoreEntry(0);
-      // v1.6.4：スケールが自動確定している場合だけ形状選択を提示する。未確定の場合は「スケール確認」フェーズで止めず、
-      // 右パネルのスケール換算での手動入力を案内する（適用後に形状選択へ進む）。
-      if (S.scaleOk) openShapeModal();
-      else updatePhaseUI();
-      updateFileButton();
+      // 追加した画像はリスト末尾に入っている。元の画像の表示・測定状態に戻してから条件を聞く
+      if (prevIdx >= 0 && S.images[prevIdx]) restoreEntry(prevIdx);
+      return showConditionModal({ addedIdxs: addedIdxs, appendMode: true, prevCondition: prevCondition })
+        .then(function(){
+          if (addedNames.length) showAddNotice(addedNames);
+          updatePhaseUI();
+          updateFileButton();
+        });
     }
+    // v1.6.4 修正：初回読み込みでは必ず1枚目（index 0）を表示する。
+    if (S.images && S.images.length) restoreEntry(0);
+    updateFileButton();
+    return showShapeModal().then(function(){
+      return showConditionModal({ addedIdxs: addedIdxs, appendMode: false, prevCondition: prevCondition });
+    }).then(function(){
+      // スケールが確定していれば基準線へ。未確定なら右パネルでの手動入力を案内する
+      // （「スケール適用」後は形状提示済みのため基準線へ直接進む）。
+      if (S.imgW && S.scaleOk && S.phase !== "correct"){ clearShapeStale(); startBaseline(); }
+      else updatePhaseUI();
+      draw();
+    });
   });
 }
 /* ---- 複数画像の状態保持 ---- */
@@ -2578,7 +2761,7 @@ function saveShapeSettings(){
   try {
     var modeEl = document.querySelector('input[name="mode"]:checked');
     var mode = modeEl ? modeEl.value : (S.mode || "normal");
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ shape: S.shape, pipeDia: $("pipeDiaInput").value || "", mode: mode, detectMode: S.detectMode || "span" }));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ shape: S.shape, pipeDia: $("pipeDiaInput").value || "", mode: mode, detectMode: S.detectMode || "span", hideConditionPopup: !!S.hideConditionPopup }));
   } catch (e) { /* 保存できない環境ではセッション内のみで保持する */ }
 }
 function loadShapeSettings(){
@@ -2597,6 +2780,10 @@ function loadShapeSettings(){
     if (o.detectMode === "span" || o.detectMode === "multi" || o.detectMode === "substrate" || o.detectMode === "baseline"){
       S.detectMode = o.detectMode;
       $("detectModeSelect").value = S.detectMode;
+    }
+    if (typeof o.hideConditionPopup === "boolean"){
+      S.hideConditionPopup = o.hideConditionPopup;
+      syncConditionPopupToggle();
     }
     if (o.mode === "normal" || o.mode === "freq"){
       S.mode = o.mode;
@@ -2672,6 +2859,13 @@ function syncShapeModalDiaField(){
   $("shapeModalDiaField").hidden = !(sel && sel.value === "pipe");
 }
 var shapeModalShownIdx = {}; // v1.6.4：形状選択を提示済みの画像（スケール手動適用後に二重に提示しないため）
+var pendingShapeResolve = null; // v1.11.0：形状→実験条件→基準線の順序制御用
+function showShapeModal(){
+  return new Promise(function(resolve){
+    pendingShapeResolve = resolve;
+    openShapeModal();
+  });
+}
 function openShapeModal(){
   if (!S.imgW) return;
   if (S.curIdx >= 0) shapeModalShownIdx[S.curIdx] = true;
@@ -2683,6 +2877,13 @@ function openShapeModal(){
 }
 function closeShapeModal(){
   $("shapeModal").hidden = true;
+  // v1.11.0：読み込みフロー中は呼び出し側が実験条件ポップアップ→基準線へ進める
+  if (pendingShapeResolve){
+    var resolve = pendingShapeResolve;
+    pendingShapeResolve = null;
+    resolve();
+    return;
+  }
   // v1.6.4：×や背景クリックで閉じた場合でも、スケールが確定していれば基準線の手順へ進める（「スケール確認」で止めない）
   if (S.imgW && S.scaleOk && S.phase === "none"){ startBaseline(); return; }
   updatePhaseUI();
@@ -2702,8 +2903,11 @@ $("shapeModalOk").addEventListener("click", function(){
   $("pipeDiaInput").value = $("shapeModalDia").value || "";
   saveShapeSettings();
   updateShapeUI();
-  if (S.imgW && S.scaleOk && S.phase !== "correct"){ clearShapeStale(); startBaseline(); }
-  else if (S.phase === "correct") markShapeStale();
+  // v1.11.0：読み込みフロー中は基準線へ進まず、実験条件ポップアップを挟む
+  if (!pendingShapeResolve){
+    if (S.imgW && S.scaleOk && S.phase !== "correct"){ clearShapeStale(); startBaseline(); }
+    else if (S.phase === "correct") markShapeStale();
+  } else if (S.phase === "correct") markShapeStale();
   closeShapeModal();
   draw();
 });
@@ -2828,9 +3032,10 @@ $("applyScaleBtn").addEventListener("click", function(){
   // 確認済みの倍率→実長をセッション参照へ保存し、同じ倍率で再利用する
   if (S.magnification !== "unknown") SCALE_REF[S.magnification] = S.barUm;
   if (S.phase === "none"){
-    // v1.6.4：スケール手動適用後は、まだ形状選択を出していない画像なら形状選択へ、そうでなければ基準線へ直接進む
-    if (S.curIdx >= 0 && !shapeModalShownIdx[S.curIdx]) openShapeModal();
-    else startBaseline();
+    // スケール手動適用後は、まだ形状選択を出していない画像なら形状選択へ、そうでなければ基準線へ直接進む
+    if (S.curIdx >= 0 && !shapeModalShownIdx[S.curIdx]){
+      showShapeModal().then(function(){ if (S.phase === "none" && S.scaleOk) startBaseline(); });
+    } else startBaseline();
   }
   else if (S.phase === "correct") runDetection(); // 換算が変わったら再検出
   draw();
@@ -3095,13 +3300,13 @@ function updatePhaseUI(){
   } else if (S.phase === "correct"){
     setSteps(3);
     setMsg(S.boundaryModel === "span"
-      ? "始点・終点をドラッグで調整（矢印キー可、Deleteで区間削除、膜厚0の垂線は選択して右クリックで復活）"
+      ? "始点・終点をドラッグで調整（矢印キー可、Deleteで区間削除、膜厚0の垂線を右クリックで復活）"
       : "検出結果を確認・修正（ドラッグ／矢印キー、右クリックで区間追加、Deleteで削除）", "");
     ub.style.display = "none"; cb.style.display = "none";
   }
   var zh = $("zoomHint");
   if (zh) zh.textContent = (S.boundaryModel === "span")
-    ? "二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 始点・終点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 膜厚0の垂線は選択して右クリックで復活 ／ 点を選択して Delete で区間削除 ／ Ctrl+Z で元に戻す"
+    ? "二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 始点・終点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 膜厚0の垂線を右クリックで復活 ／ 点を選択して Delete で区間削除 ／ Ctrl+Z で元に戻す"
     : "二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 右クリック：断続皮膜の区間追加 ／ 点を選択して Delete で削除 ／ Ctrl+Z で元に戻す";
   updateEditButtons();
   $("redetectBtn").disabled = S.phase !== "correct";
@@ -3125,7 +3330,9 @@ $("restartBtn").addEventListener("click", function(){
   if (!S.imgW) return;
   // v1.6.4：開いているモーダルがあれば先に閉じる（モーダル表示中は背面のツールバーに触れず「押せない」状態になるため）
   if (pendingBandConfirmResolve) closeBandConfirmModal(false);
-  ["shapeModal", "modeModal", "saveModal", "bandConfirmModal"].forEach(function(id){ var m = $(id); if (m) m.hidden = true; });
+  if (pendingConditionResolve) closeConditionModal(false);
+  if (pendingShapeResolve){ var _sr = pendingShapeResolve; pendingShapeResolve = null; _sr(); }
+  ["shapeModal", "modeModal", "saveModal", "bandConfirmModal", "conditionModal"].forEach(function(id){ var m = $(id); if (m) m.hidden = true; });
   // 現在の画像の測定だけをリセットする（読み込んだ画像・スケール・形状設定は保持する）
   S.baseline = []; S.clickPoints = []; S.arc = null; S.sidePoint = null; S.selected = null;
   S.basePoints = []; S.tangents = []; S.normals = []; S.boundaries = []; S.methods = []; S.autoCorrected = [];
@@ -4245,6 +4452,72 @@ function pushHistorySnapshot(snap){
 }
 function pushHistory(){ pushHistorySnapshot(snapshotEditState()); }
 function clearHistory(){ S.history = []; S.dragStartSnapshot = null; updateEditButtons(); }
+/* ---- v1.11.0 膜厚0の垂線の復活 ----
+   従来は事前にその垂線を選択しておく必要があり、復活しても始点＝終点の
+   長さ0区間を作るため見た目に何も起きなかった。事前選択なしで膜厚0の
+   垂線の近くを右クリックしたら最も近い膜厚0の垂線を、見える長さの区間で
+   復活させる。選択中の垂線が膜厚0の場合は「この垂線を復活」ボタンも出す。 */
+function lineThicknessPx(i){
+  if (!S.boundaries[i]) return 0;
+  var pairs = segmentsFromBoundaries(S.boundaries[i], S.boundaryModel), sum = 0;
+  pairs.forEach(function(pr){ sum += Math.abs(pr[1] - pr[0]); });
+  return sum;
+}
+function isZeroLine(i){
+  return !!(S.basePoints[i] && S.boundaries[i] && lineThicknessPx(i) <= 1e-9);
+}
+function findNearestZeroLine(p, maxScreenPx){
+  var best = null, bestScreen = Infinity;
+  var search = S.searchLenPx > 0 ? S.searchLenPx : 0;
+  for (var i = 0; i < S.basePoints.length; i++){
+    if (!isZeroLine(i)) continue;
+    var base = S.basePoints[i], nrm = S.normals[i];
+    if (!nrm) continue;
+    var vx = p[0] - base[0], vy = p[1] - base[1];
+    var ndRaw = vx * nrm[0] + vy * nrm[1];
+    // 垂線の線分（基準線の反対側への延長も含む）への距離で判定する
+    var ndClamped = Math.min(Math.max(ndRaw, -search), search);
+    var cx = base[0] + nrm[0] * ndClamped, cy = base[1] + nrm[1] * ndClamped;
+    var dx = p[0] - cx, dy = p[1] - cy;
+    var screenDist = Math.sqrt(dx * dx + dy * dy) * S.view.scale;
+    if (screenDist < bestScreen){ bestScreen = screenDist; best = { i: i, nd: ndClamped, screenDist: screenDist }; }
+  }
+  return (best && bestScreen <= maxScreenPx) ? best : null;
+}
+function reviveLine(i, ndOpt){
+  if (S.phase !== "correct" || !isZeroLine(i)) return false;
+  var search = S.searchLenPx > 0 ? S.searchLenPx : 50;
+  var minLen = Math.min(10, search);
+  var start, end, selK;
+  if (ndOpt == null || !isFinite(ndOpt)){
+    // ボタンからの復活：他の垂線の膜厚の中央値（無ければ30px）で見える長さにする
+    var lens = [];
+    for (var j = 0; j < S.basePoints.length; j++){
+      var t = lineThicknessPx(j);
+      if (t > 1e-9) lens.push(t);
+    }
+    var len = lens.length ? medianOf(lens) : Math.min(30, search);
+    len = Math.min(Math.max(len, minLen), search);
+    start = 0; end = len; selK = 1;
+  } else {
+    var nd = Math.min(Math.max(ndOpt, -search), search);
+    if (nd >= 0){ start = 0; end = Math.max(nd, minLen); selK = 1; }
+    else { start = Math.min(nd, -minLen); end = 0; selK = 0; }
+  }
+  pushHistory(); // Undoで復活を取り消せる
+  if (S.boundaryModel === "span"){
+    S.boundaries[i] = [start, end];
+    S.selected = { i: i, k: selK };
+  } else {
+    // 区間方式の表現では境界点1つで「基準線〜その点」の区間になる
+    S.boundaries[i] = [selK === 1 ? end : start];
+    S.selected = { i: i, k: 0 };
+  }
+  S.methods[i] = "manual";
+  if (S.autoCorrected) S.autoCorrected[i] = false;
+  updateResults(); draw(); updateEditButtons(); renderImageListSafe();
+  return true;
+}
 function updateEditButtons(){
   var delBtn = document.getElementById("deletePointBtn");
   var undoBtn2 = document.getElementById("undoEditBtn");
@@ -4256,9 +4529,14 @@ function updateEditButtons(){
   delBtn.disabled = !canDelete;
   delBtn.textContent = (S.boundaryModel === "span") ? "選択中の区間を削除 (Del)" : "選択中の点を削除 (Del)";
   delBtn.title = (S.boundaryModel === "span")
-    ? "選択中の垂線の区間（始点〜終点）を削除して膜厚0にします（足点は削除できません）。Delete／Backspaceキーでも削除できます。膜厚0の垂線は選択して右クリックで復活できます"
+    ? "選択中の垂線の区間（始点〜終点）を削除して膜厚0にします（足点は削除できません）。Delete／Backspaceキーでも削除できます。膜厚0の垂線を右クリックで復活できます"
     : "選択中の境界点だけを削除します（足点は削除できません）。Delete／Backspaceキーでも削除できます";
   undoBtn2.disabled = !(inCorrect && S.history && S.history.length);
+  var reviveBtn = document.getElementById("reviveLineBtn");
+  if (reviveBtn){
+    // 選択中の垂線が膜厚0のときだけ出す（右クリックが使えない環境の逃げ道）
+    reviveBtn.hidden = !(inCorrect && S.selected && isZeroLine(S.selected.i));
+  }
 }
 function deleteSelectedPoint(){
   if (S.phase !== "correct" || !S.selected) return false;
@@ -4268,7 +4546,7 @@ function deleteSelectedPoint(){
   pushHistory();
   if (S.boundaryModel === "span"){
     // v1.8.0：始点〜終点方式では片方だけ残さず、区間全体を削除して膜厚0にする。
-    // 垂線自体は選択したまま（足点）にして、右クリックで始点・終点を置いて復活できるようにする。
+    // 垂線自体は選択したまま（足点）にして、「この垂線を復活」ボタンや右クリックで復活できるようにする。
     S.boundaries[i] = [];
     S.methods[i] = "manual";
     if (S.autoCorrected) S.autoCorrected[i] = false;
@@ -4286,7 +4564,7 @@ function deleteSelectedPoint(){
   if (S.boundaries[i].length){
     S.selected = { i: i, k: Math.min(k, S.boundaries[i].length - 1) };
   } else {
-    S.selected = null;
+    S.selected = { i: i, k: -1 }; // 膜厚0：復活ボタンを出せるよう垂線を選択したままにする
   }
   updateResults(); draw(); updateEditButtons();
   if (typeof renderImageListSafe === "function") renderImageListSafe();
@@ -4310,6 +4588,9 @@ function undoEdit(){
 }
 canvas.addEventListener("mousedown", function(ev){
   if (!S.grayCanvas) return;
+  // v1.11.0：MacのCtrl+クリックは右クリック扱い。右クリック（contextmenu）前に
+  // 選択・ドラッグ・パンが始まって復活対象がずれないよう、ここでは何もしない。
+  if (ev.ctrlKey && ev.button === 0 && S.phase === "correct"){ ev.preventDefault(); return; }
   if (ev.button === 1 || S.spaceDown){
     S.panning = true; S.panStart = { x: ev.clientX, y: ev.clientY, ox: S.view.ox, oy: S.view.oy };
     canvas.style.cursor = "grabbing";
@@ -4399,6 +4680,7 @@ window.addEventListener("mouseup", function(){
 });
 function renderImageListSafe(){ snapshotCurrent(); renderImageList(); }
 canvas.addEventListener("click", function(ev){
+  if (ev.ctrlKey && S.phase === "correct") return; // Ctrl+クリックは右クリック側で処理済み
   if (S.dragMoved){ S.dragMoved = false; return; }
   if (!S.grayCanvas || S.panning) return;
   var p = toImageCoords(ev);
@@ -4422,32 +4704,28 @@ canvas.addEventListener("click", function(ev){
 });
 canvas.addEventListener("contextmenu", function(ev){
   ev.preventDefault();
-  if (S.phase !== "correct" || !S.selected) return;
+  if (S.phase !== "correct") return;
   var p = toImageCoords(ev);
+  if (S.boundaryModel === "span"){
+    // v1.11.0：始点〜終点方式では区間追加を行わない（2点モデルを壊さない）。
+    // 事前選択は不要で、膜厚0の垂線の近く（線分への距離が画面20px以内）を
+    // 右クリックしたら、最も近い膜厚0の垂線を見える長さの区間で復活させる。
+    var hit = findNearestZeroLine(p, 20);
+    if (hit) reviveLine(hit.i, hit.nd);
+    return;
+  }
+  // 自動多区間方式：従来どおり、選択中の垂線へ境界点を追加する
+  if (!S.selected) return;
   var i = S.selected.i;
   var v = [p[0] - S.basePoints[i][0], p[1] - S.basePoints[i][1]];
   var nd = v[0]*S.normals[i][0] + v[1]*S.normals[i][1];
   nd = Math.min(Math.max(nd, -S.searchLenPx), S.searchLenPx);
-  if (S.boundaryModel === "span"){
-    // v1.8.0：始点〜終点方式では区間追加を行わない（2点モデルを壊さない）。
-    // 膜厚0の垂線だけ、右クリック位置に始点・終点を置いて復活できる（終点を選択状態にして
-    // そのままドラッグ／矢印キー／クリック移動で伸ばせる）。
-    if (!S.boundaries[i] || S.boundaries[i].length === 0){
-      pushHistory();
-      S.boundaries[i] = [nd, nd];
-      S.methods[i] = "manual";
-      if (S.autoCorrected) S.autoCorrected[i] = false;
-      S.selected = { i: i, k: 1 };
-      updateResults(); draw(); renderImageListSafe();
-    }
-    return;
-  }
   pushHistory();
   S.boundaries[i].push(nd);
   S.boundaries[i].sort(function(a,b){ return a-b; });
   S.methods[i] = "manual";
   S.selected = null;
-  updateResults(); draw();
+  updateResults(); draw(); updateEditButtons();
 });
 function handleCorrectClick(clickPt, button){
   // v1.3.1：足点（k === -1）が選択中の場合、足点は移動できないため、このクリックを
@@ -4542,13 +4820,16 @@ $("scalePopupClose").addEventListener("click", function(ev){
   updateScaleOverlay();
 });
 $("deletePointBtn").addEventListener("click", function(){ deleteSelectedPoint(); });
+$("reviveLineBtn").addEventListener("click", function(){
+  if (S.selected) reviveLine(S.selected.i);
+});
 $("undoEditBtn").addEventListener("click", function(){ undoEdit(); });
 
 /* ---------------- キーボード ---------------- */
 window.addEventListener("keydown", function(ev){
   if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA" || ev.target.tagName === "SELECT")) return;
   if (!$("aboutPage").hidden) return;
-  if (!$("saveModal").hidden || !$("shapeModal").hidden || !$("modeModal").hidden) return;
+  if (!$("saveModal").hidden || !$("shapeModal").hidden || !$("modeModal").hidden || !$("conditionModal").hidden || !$("bandConfirmModal").hidden) return;
   // v1.5.1：Ctrl+Z / Cmd+Z で直前の点編集（削除・移動・追加）を取り消す
   if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (ev.key === "z" || ev.key === "Z") && S.phase === "correct"){
     ev.preventDefault();
@@ -4719,7 +5000,7 @@ function setDragVisual(on){
   if (es) es.classList.toggle("drag", !!on);
 }
 function anyOverlayOpen(){
-  return !$("aboutPage").hidden || !$("shapeModal").hidden || !$("modeModal").hidden || !$("saveModal").hidden;
+  return !$("aboutPage").hidden || !$("shapeModal").hidden || !$("modeModal").hidden || !$("saveModal").hidden || !$("conditionModal").hidden || !$("bandConfirmModal").hidden;
 }
 ["dragenter", "dragover"].forEach(function(t){
   window.addEventListener(t, function(ev){
@@ -4795,6 +5076,7 @@ $("verFoot").textContent = APP_VERSION + "（" + APP_VERSION_DATE + "）";
 updateScaleUI(false);
 loadShapeSettings(); // v1.6.0：保存済みの試料形状・パイプ外径・検出方式（設定のみ）を復元する
 syncConditionUI(); // v1.10.0 実験条件欄の初期表示（形状表示の連動含む）
+syncConditionPopupToggle(); // v1.11.0 条件ポップアップ表示設定の初期表示
 updateDetectParamVisibility();
 updateShapeUI();
 updatePhaseUI();
