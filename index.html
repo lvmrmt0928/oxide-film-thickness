@@ -248,6 +248,11 @@
   .done-list .ok{color:var(--green);font-weight:700}
   .done-list .ng{color:var(--red);font-weight:700}
   .subh{font-size:12.5px;font-weight:800;margin:12px 0 6px}
+  /* ---- v1.10.0 実験条件 ---- */
+  .cond-summary{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%}
+  #conditionCard .acc-head .chev{margin-left:0}
+  .cond-shape-val{border:1px solid var(--line2);border-radius:7px;background:var(--panel2);color:var(--ink);padding:6px 9px;font-size:13.5px;font-weight:700;min-height:2.25rem;display:flex;align-items:center}
+  .cond-source{font-size:11px;color:var(--ink3);margin:2px 0 0}
   /* ---- v1.9.0 倍率・スケール確認モーダル ---- */
   .band-crop-wrap{background:#000;border-radius:9px;padding:6px;margin-bottom:10px}
   .band-crop-wrap[hidden]{display:none}
@@ -297,7 +302,7 @@
   <div class="sticky-head" id="stickyHead">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.9.0 ・ 2026-12-16</span>
+    <span class="ver" id="verBadge">v1.10.0 ・ 2026-12-16</span>
     <div class="filebox">
       <label class="file-label" id="fileLabel"><span id="fileLabelText">📂 画像を開く（複数可）</span><input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -336,7 +341,7 @@
         <canvas id="view"></canvas>
         <div class="empty" id="emptyState">
           <div class="big">ここにSEM断面画像をドロップ</div>
-          <p>読み込むと、下部の黒帯（情報帯）から倍率・スケール実長・撮影条件を読み取り、スケールバーを自動検出してµm換算を行います。ファイル名と突合できない場合は確認画面が出ます。そのあと基準線をクリックで指定します。</p>
+          <p>読み込むと、下部の黒帯（情報帯）から倍率・スケール実長・撮影条件を読み取り、スケールバーを自動検出してµm換算を行います。ファイル名と突合できない場合は確認画面が出ます。そのあと基準線をクリックで指定します。フォルダごとドロップすると、相対パスから実験条件（雰囲気・時間・厚さ・観察断面など）を推定して事前入力します。</p>
         </div>
         <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 始点・終点をドラッグで調整 ／ 膜厚0の垂線は選択して右クリックで復活 ／ 点を選択して Delete で区間削除 ／ Ctrl+Z で元に戻す</div>
         <div class="scale-chip-wrap" id="scaleChipWrap" hidden>
@@ -425,6 +430,23 @@
         <div class="step2help" id="step2Help" hidden></div>
         </div>
       </div>
+      <div class="card acc closed" id="conditionCard">
+        <button type="button" class="acc-head">実験条件（画像ごと）<span class="cond-summary" id="condSummary">未入力</span><span class="chev" aria-hidden="true">▾</span></button>
+        <div class="acc-body">
+        <p class="hint" style="font-size:11.5px;color:var(--ink2);margin:0 0 10px">入力は任意です。空欄でも測定・保存できます。フォルダごとドロップした場合は相対パスから推定して事前入力します（通常のファイル選択・ファイルのドロップではパスは取得できないため手入力してください）。新しい画像では前画像の条件を引き継ぎ、パスから推定できた項目はそちらで上書きします（観察視野番号は引き継ぎません）。条件はCSV末尾列が正本で、保存ファイル名には雰囲気・時間・観察断面を短く入れ、注釈PNGにも1行記録します。相対パス自体は記録せず、このブラウザにも保存しません。</p>
+        <div class="row2">
+          <div class="field"><label for="condMaterial">材料</label><input type="text" id="condMaterial" placeholder="例：合金名・材料名" autocomplete="off"></div>
+          <div class="field"><label>形状（試料形状の選択）</label><div class="cond-shape-val" id="condShapeDisplay">板状</div><div class="hint">上の「試料形状」の選択と連動します（別入力は不要です）</div></div>
+          <div class="field"><label for="condThickness">厚さ</label><input type="text" id="condThickness" placeholder="例：1mm" autocomplete="off"><div class="hint" id="condThicknessHint">試料の厚さ（パイプ状で空欄の場合はパイプ外径を表示に使います）</div></div>
+          <div class="field"><label for="condAtmosphere">酸化雰囲気</label><input type="text" id="condAtmosphere" placeholder="例：44%H2" autocomplete="off"></div>
+          <div class="field"><label for="condOxidationTime">酸化時間</label><input type="text" id="condOxidationTime" placeholder="例：300h" autocomplete="off"></div>
+          <div class="field"><label for="condObservedSection">観察断面</label><input type="text" id="condObservedSection" placeholder="例：outer／大気側" autocomplete="off"></div>
+          <div class="field"><label for="condFieldNo">観察視野番号</label><input type="text" id="condFieldNo" placeholder="例：01" autocomplete="off"><div class="hint">ファイル名から推定します（編集可）。前画像の値は引き継ぎません</div></div>
+        </div>
+        <div class="field" style="margin-bottom:0"><label for="condNote">備考</label><input type="text" id="condNote" placeholder="例：条件フォルダ名・研磨やり直しなど" autocomplete="off"></div>
+        <p class="cond-source" id="condSourceText">出所：未入力</p>
+        </div>
+      </div>
       <div class="card acc" id="scaleCard">
         <button type="button" class="acc-head">スケール換算<span class="chev" aria-hidden="true">▾</span></button>
         <div class="acc-body">
@@ -492,13 +514,14 @@
           <li><kbd>Esc</kbd>で選択解除。<b>トラックパッド：</b>二本指スクロールは画面移動（パン）で、拡大縮小はしません。ピンチ操作（または <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイール）だけが段階ズーム（1.25倍刻み、アニメーションなし）です。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を押して「スクロール：ズーム」に切り替えてください。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも画面を移動できます。拡大中も画像は表示枠から完全に出ていかず、画像端で止まります。</li>
           <li><b>スケールバー確認：</b>画面右上の小さなチップ（例「スケールバー 53px = 10µm」）が常時表示です。チップをクリックしたときだけ情報帯の拡大図（検出枠つき）が小さく表示され、×ボタンや再クリックで閉じられます。チップ自体はツールバーの「スケール表示」ボタンで表示／非表示を切り替えられます。</li>
           <li><b>スケールについて：</b>読み込み時に、画像下部の情報帯（黒帯）から倍率・スケール実長・検出器・加速電圧・WDを読み取り、スケールバーの長さ（px）も自動検出します。ファイル名の倍率と情報帯の倍率が一致し、実長も参照値と合えば、そのまま基準線の手順へ進みます。突合できない場合（ファイル名に倍率がない／倍率が一致しない／実長が参照値と違う／情報帯が読めない）は「この倍率であってますか？」の確認画面が出るので、情報帯の拡大図と読み取り値を確認し、必要なら直して確定してください（「後で右パネルで入力」で閉じ、右パネル「スケール換算」で直すこともできます）。同じ組み合わせはセッション中は再確認しません。読み取った撮影条件とスケールの出所は右パネル「スケール換算」に表示され、CSV末尾列と注釈画像に記録されます。</li>
+          <li><b>実験条件：</b>右パネル「実験条件」で、材料・厚さ・酸化雰囲気・酸化時間・観察断面・観察視野番号・備考を画像ごとに設定できます（形状は試料形状の選択が自動で表示されます）。入力は任意で、空欄でも測定・保存できます。フォルダごとドラッグ＆ドロップすると相対パスから条件を推定して事前入力しますが、通常のファイル選択・ファイルのドロップではブラウザの仕様でパスは取得できないため手入力してください。新しい画像では前画像の条件を引き継ぎ、パス推定できた項目は上書きします（観察視野番号は引き継がず、ファイル名から推定するか空欄から始めます）。保存時はCSV末尾列（正本）・注釈PNGの実験条件行・保存ファイル名（雰囲気・時間・観察断面の短い文字列。例：44pctH2_300h_outer）に反映されます。条件が全部空なら従来のファイル名のままです。</li>
           <li><b>最初からやり直し：</b>ツールバーの「最初からやり直し」は、画像を読み込んでいればどの手順でも押せます。押すと現在の画像の測定（基準線・検出結果・手動修正）だけが消え、基準線の手順からやり直せます。読み込んだ画像とスケール・形状設定は保持されます。</li>
         </ul>
         </div>
       </div>
     </aside>
   </div>
-  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.9.0（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
+  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.10.0（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
 </div>
 
 <!-- v1.7.0 このツールについて：単一HTML内の埋め込みページ。測定状態は保持したまま表示／非表示を切り替える -->
@@ -506,7 +529,7 @@
   <div class="about-inner">
     <div class="about-head">
       <h2 id="aboutTitle">このツールについて</h2>
-      <span class="about-ver">v1.9.0 ・ 2026-12-16</span>
+      <span class="about-ver">v1.10.0 ・ 2026-12-16</span>
       <button type="button" class="about-back" id="aboutCloseBtnTop">← 測定画面に戻る</button>
     </div>
     <div class="about-body">
@@ -533,6 +556,17 @@
           <li><b>ファイル名の倍率：</b>x500 / X500 / ×500 / 500x の表記ゆれを読む。区切り文字か端に接する場合のみ倍率とみなし、試料名の中の偶然の一致は避ける。</li>
           <li><b>記録：</b>読み取った撮影条件は画像ごとに保持し、測定CSVの末尾列（<span class="mono">sem_magnification</span>、<span class="mono">sem_detector</span>、<span class="mono">sem_accel_voltage_kv</span>、<span class="mono">sem_wd_mm</span>、<span class="mono">sem_scale_bar_um</span>、<span class="mono">scale_source</span>）と注釈PNGに記録する。既存のCSV列は変えていない。<span class="mono">scale_source</span> はスケール実長の出所（band＝情報帯、filename＝ファイル名の倍率の参照値、manual＝手動入力、band+filename＝情報帯とファイル名が一致）を示す。右パネル「スケール換算」でも撮影条件と出所を確認・修正できる。</li>
           <li><b>読めない場合：</b>別のSEM機種やフォント、情報帯が切り取られた画像では読めないことがある。その場合は確認画面か右パネルで手動入力すれば測定できる。確信度の低い読み取りは黙って確定させず、確認画面に回す。</li>
+        </ul>
+      </section>
+
+
+      <section aria-labelledby="aboutCondH">
+        <h3 id="aboutCondH">実験条件（v1.10.0）</h3>
+        <p>実験条件は、保存ファイル名とCSV／注釈画像の両方に入れる。CSVが構造化された正本（列で絞り込み・集計できる）で、ファイル名は人が一目で識別するための短い条件文字列、注釈画像は見た目で条件が分かる記録とする。</p>
+        <ul>
+          <li><b>入力欄（画像ごと）：</b>右パネル「実験条件」に、材料、形状（試料形状の選択を自動表示。板状／パイプ状／自由で、別入力にはしない）、厚さ（例：1mm。パイプ状で空欄ならパイプ外径を表示に使う）、酸化雰囲気、酸化時間、観察断面、観察視野番号、備考を用意する。入力は任意で、空欄でも測定・保存できる。新しい画像では前画像の条件を引き継いで初期値にし、パスから推定できた項目はそちらで上書きする（同じ実験の連番画像で毎回入力させないため）。観察視野番号だけは画像ごとに違う前提で引き継がず、推定値か空欄から始める。</li>
+          <li><b>フォルダごとドロップでの推定：</b>通常のファイル選択・ファイルのドラッグ＆ドロップでは、ブラウザのプライバシー保護のためフォルダのパスは渡らない。フォルダごとドロップした場合のみ相対パスが取れるので、その各階層とファイル名から条件を推定して事前入力する（確定ではなく編集可能な初期値）。例えば <span class="mono">261124_44%H2_300h_1mm_研磨やり直し/outer/261124_01_BE_x500_.jpg</span> からは、酸化雰囲気 44%H2、酸化時間 300h、厚さ 1mm、観察断面 outer、備考に条件フォルダ名そのもの、観察視野番号 01（先頭の日付らしい6桁の直後の数字）を推定する。材料はファイル名の略号などからは推測しない（意味が確定できないため空欄）。パスが取れない場合は空欄から手入力でき、詰まることはない。相対パス自体は記録しない。</li>
+          <li><b>記録：</b>測定CSVの末尾に <span class="mono">sample_material</span>、<span class="mono">sample_thickness</span>、<span class="mono">oxidation_atmosphere</span>、<span class="mono">oxidation_time</span>、<span class="mono">observed_section</span>、<span class="mono">observation_field_no</span>、<span class="mono">experiment_note</span>、<span class="mono">condition_source</span>（path＝パス推定、manual＝手入力、path+manual＝推定を手で直した等）の列を追加する（既存列は不変。形状は既存の <span class="mono">sample_shape</span> 列があるため重複列は作らない）。注釈PNGにも実験条件の1行を追加する。保存ファイル名は <span class="mono">measurements_&lt;元の名前&gt;_&lt;条件&gt;_&lt;日時&gt;.csv</span> の形で、条件は雰囲気・時間・観察断面を連結した短い文字列（例：<span class="mono">44pctH2_300h_outer</span>。%は pct に置換し、ファイル名に使えない文字は除去・置換して長さにも上限を設ける）。観察視野番号は元のファイル名に既に含まれているため保存名には追加しない。条件が全部空なら従来のファイル名のまま。注釈PNG・ヒストグラムCSV／PNGも同じ規則で、保存画面のプレビューに実際のファイル名を表示する。</li>
         </ul>
       </section>
 
@@ -573,8 +607,8 @@
         <h3 id="aboutDataH">保存されるもの・されないもの</h3>
         <ul>
           <li><b>保存されるもの（このブラウザの localStorage）：</b>試料形状、パイプ外径、測定モード、検出方式など設定のみ。次の画像・次回起動でも使うために保持する。</li>
-          <li><b>保存されないもの：</b>測定データ、読み込んだ画像そのもの。ページを閉じると測定状態は残らない。必要な結果は「保存」から書き出す。</li>
-          <li><b>保存で書き出すもの：</b>測定CSV（情報帯から読み取った撮影条件とスケールの出所を末尾列に含む）、注釈PNG（撮影条件の行を含む）。膜厚頻度分布モードではヒストグラムCSVとヒストグラム画像PNGも選べる。保存先フォルダを選び、保存するものをチェックで選ぶ（初期状態は全てON）。複数画像では対象を「この画像のみ／測定済みの全画像」から選べる。</li>
+          <li><b>保存されないもの：</b>測定データ、実験条件の入力値、読み込んだ画像そのもの。ページを閉じると測定状態は残らない。必要な結果は「保存」から書き出す（実験条件は測定結果と一緒にCSV・注釈PNG・保存ファイル名へ書き出される）。</li>
+          <li><b>保存で書き出すもの：</b>測定CSV（情報帯から読み取った撮影条件とスケールの出所、実験条件を末尾列に含む）、注釈PNG（撮影条件と実験条件の行を含む）。保存ファイル名には実験条件（雰囲気・時間・観察断面）を短く入れる。膜厚頻度分布モードではヒストグラムCSVとヒストグラム画像PNGも選べる。保存先フォルダを選び、保存するものをチェックで選ぶ（初期状態は全てON）。複数画像では対象を「この画像のみ／測定済みの全画像」から選べる。</li>
           <li><b>外部送信：</b>なし。画像はこのブラウザの中だけで処理し、サーバーへ送信・保存されることはない。</li>
         </ul>
         <p>バージョンはCSVと注釈画像にも記録される。</p>
@@ -582,6 +616,8 @@
 
       <section class="changelog" aria-labelledby="aboutHistoryH">
         <h3 id="aboutHistoryH">変更履歴</h3>
+        <h4>v1.10.0（2026-12-16）</h4>
+        <p>実験条件（材料・厚さ・酸化雰囲気・酸化時間・観察断面・観察視野番号・備考。形状は試料形状の選択を自動表示）を画像ごとに設定できる入力欄を右パネルに追加した。入力は任意で空欄でも測定・保存でき、新しい画像では前画像の条件を引き継ぐ（観察視野番号は引き継がない）。フォルダごとドラッグ＆ドロップした場合は相対パスを再帰走査して画像ファイルだけをパス順に読み込み、階層名とファイル名から条件を推定して事前入力する（例：261124_44%H2_300h_1mm_研磨やり直し/outer/261124_01_BE_x500_.jpg → 雰囲気44%H2・時間300h・厚さ1mm・観察断面outer・備考に条件フォルダ名・視野番号01。材料は推測しない）。通常のファイル選択・ファイルのドロップではパスは取得できないため手入力になる。条件はCSV末尾列（sample_material / sample_thickness / oxidation_atmosphere / oxidation_time / observed_section / observation_field_no / experiment_note / condition_source。既存列は不変）が正本で、注釈PNGに実験条件の1行を追加し、保存ファイル名にも雰囲気・時間・観察断面の短い条件文字列を入れる（%→pct、使えない文字は除去・置換、長さ上限あり。条件が全部空なら従来名のまま。視野番号は元の名前にあるため保存名には追加しない）。相対パス自体は記録せず、実験条件はブラウザにも保存しない。</p>
         <h4>v1.9.0（2026-12-16）</h4>
         <p>スケールの決め方を、ファイル名の倍率→参照表で実長を当てる方式から、画像下部の情報帯（黒帯）から直接読み取る方式に変更した。情報帯の白文字を二値化して文字ごとに分割し、12×16グリッドに正規化してテンプレート照合する決定的なOCRで、倍率・スケール実長・検出器・加速電圧・WDを読み取る（AI・外部ライブラリ不使用、単一HTMLのまま）。左端の NONE は無視して記録しない。ファイル名の倍率解析も x500 / X500 / ×500 / 500x の表記ゆれに対応した（区切り文字か端に接する場合のみ）。ファイル名の倍率と情報帯の倍率が一致し、実長も参照値と合う場合は確認なしで進み、スケール実長は情報帯の値を採用する。突合できない場合（ファイル名に倍率なし／倍率不一致／実長が参照値と不一致／情報帯が読めない／確信度が低い）は「この倍率であってますか？」の確認ポップアップを表示し、情報帯の拡大図と読み取り値（編集可能、初期値は情報帯側、食い違う場合は両方を表示）を確認してから進む。スケール実長が空なら確定できず、「後で右パネルで入力」で未確定のまま進む逃げ道もある。同じ組み合わせ（ファイル名倍率・情報帯倍率・スケール実長）を一度確認したらセッション中は再表示しない。追加読み込みでも確認が必要な画像では表示し、流れは読み込み→情報帯OCR→（必要なら確認）→形状確認（初回のみ）→基準線とした。取得した撮影条件は画像ごとに保持し、右パネル「スケール換算」に表示、測定CSVの末尾に sem_magnification / sem_detector / sem_accel_voltage_kv / sem_wd_mm / sem_scale_bar_um / scale_source（band / filename / manual / band+filename）の列を追加し（既存列は不変）、注釈PNGにも撮影条件の行を追加した。</p>
         <h4>v1.8.0（2026-12-16）</h4>
@@ -741,7 +777,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.9.0";
+var APP_VERSION = "v1.10.0";
 var APP_VERSION_DATE = "2026-12-16";
 
 var S = {
@@ -773,6 +809,10 @@ var S = {
   searchLenPx: 0,
   selected: null,      // {i,k}
   label: "",
+  condition: { material: "", thickness: "", atmosphere: "", oxidationTime: "", observedSection: "", fieldNo: "", note: "" }, // v1.10.0 実験条件（画像ごと。ブラウザには保存しない）
+  conditionBase: { material: "", thickness: "", atmosphere: "", oxidationTime: "", observedSection: "", fieldNo: "", note: "" }, // 事前入力時点の値（出所判定用）
+  conditionBaseSource: "", // 事前入力の出所（path / manual / path+manual / ""）
+  conditionSource: "",     // 現在の条件の出所（CSV condition_source）
   detectMode: "span",   // span（始点〜終点・既定）| multi（自動多区間）| substrate | baseline
   boundaryModel: "span", // 現在の boundaries の解釈：span=[始点,終点]の2点 / segments=区間の交互解釈（画像ごとに保持）
   detectedMode: "",      // 現在の boundaries を生成した検出方式（画像ごとに保持。CSV・注釈の記録用）
@@ -1821,6 +1861,256 @@ function decideBandConfirmation(o){
 }
 /* OCR-END */
 
+
+/* CONDITION-START v1.10.0 実験条件（画像ごと。ブラウザには保存しない。相対パス自体は記録しない） */
+var COND_FIELDS = ["material", "thickness", "atmosphere", "oxidationTime", "observedSection", "fieldNo", "note"];
+var COND_INPUTS = { material: "condMaterial", thickness: "condThickness", atmosphere: "condAtmosphere",
+  oxidationTime: "condOxidationTime", observedSection: "condObservedSection", fieldNo: "condFieldNo", note: "condNote" };
+function emptyCondition(){
+  return { material: "", thickness: "", atmosphere: "", oxidationTime: "", observedSection: "", fieldNo: "", note: "" };
+}
+function cloneCondition(c){
+  var out = emptyCondition();
+  if (c) COND_FIELDS.forEach(function(f){ out[f] = c[f] != null ? String(c[f]) : ""; });
+  return out;
+}
+function condVal(c, f){ return c && c[f] != null ? String(c[f]).trim() : ""; }
+function conditionHasAny(c){
+  return COND_FIELDS.some(function(f){ return condVal(c, f) !== ""; });
+}
+function inferObservationFieldNo(fileName){
+  var stem = String(fileName || "").replace(/\.[^.]+$/, "");
+  var tokens = stem.split(/[_\-\s]+/).filter(function(t){ return t !== ""; });
+  function isDateToken(t){
+    if (/^\d{6}$/.test(t)){
+      var mo = parseInt(t.slice(2, 4), 10), dy = parseInt(t.slice(4, 6), 10);
+      return mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31;
+    }
+    if (/^\d{8}$/.test(t)){
+      var mo8 = parseInt(t.slice(4, 6), 10), dy8 = parseInt(t.slice(6, 8), 10);
+      return mo8 >= 1 && mo8 <= 12 && dy8 >= 1 && dy8 <= 31;
+    }
+    return false;
+  }
+  if (tokens.length >= 2 && isDateToken(tokens[0]) && /^\d{1,3}$/.test(tokens[1])) return tokens[1];
+  for (var i = 0; i < tokens.length; i++){
+    var t = tokens[i];
+    if (/^\d{1,3}$/.test(t) && !isDateToken(t)) return t;
+  }
+  return "";
+}
+function inferConditionFromPath(relPath, fileName){
+  var out = emptyCondition();
+  var path = String(relPath || "").replace(/\\/g, "/").replace(/^\//, "");
+  var segments = path ? path.split("/").filter(function(x){ return x !== ""; }) : [];
+  var folders = segments.slice();
+  if (folders.length && fileName && folders[folders.length - 1] === fileName) folders.pop();
+  else if (folders.length && /\.(jpe?g|png)$/i.test(folders[folders.length - 1])) folders.pop();
+  var atmosRe = /(\d+(?:\.\d+)?\s*%\s*[A-Za-z][A-Za-z0-9]*)/;
+  var timeRe = /(?:^|[^A-Za-z0-9.])(\d+(?:\.\d+)?\s*(?:min|h|s|d))(?=$|[^A-Za-z0-9])/i;
+  var thickRe = /(\d+(?:\.\d+)?\s*mm)(?=$|[^A-Za-z0-9])/i;
+  function searchReverse(list, re){
+    for (var i = list.length - 1; i >= 0; i--){
+      var m = re.exec(list[i]);
+      if (m) return m[1].replace(/\s+/g, "");
+    }
+    return "";
+  }
+  out.atmosphere = searchReverse(folders, atmosRe);
+  var tm = searchReverse(folders, timeRe);
+  out.oxidationTime = tm ? tm.replace(/(min|h|s|d)$/i, function(u){ return u.toLowerCase(); }) : "";
+  out.thickness = searchReverse(folders, thickRe).replace(/MM$/i, "mm");
+  if (!out.atmosphere && fileName){
+    var am = atmosRe.exec(fileName);
+    if (am) out.atmosphere = am[1].replace(/\s+/g, "");
+  }
+  if (!out.oxidationTime && fileName){
+    var fm = timeRe.exec(String(fileName).replace(/\.[^.]+$/, ""));
+    if (fm) out.oxidationTime = fm[1].replace(/\s+/g, "").replace(/(min|h|s|d)$/i, function(u){ return u.toLowerCase(); });
+  }
+  var sectionWords = ["大気側", "母材側", "内面", "外面", "内側", "外側"];
+  for (var si = folders.length - 1; si >= 0 && !out.observedSection; si--){
+    var seg = folders[si], low = seg.toLowerCase();
+    if (low === "outer" || low === "inner"){ out.observedSection = low; break; }
+    for (var wi = 0; wi < sectionWords.length; wi++){
+      if (seg.indexOf(sectionWords[wi]) >= 0){ out.observedSection = sectionWords[wi]; break; }
+    }
+    if (!out.observedSection && (low.indexOf("outer") >= 0 || low.indexOf("inner") >= 0)){
+      out.observedSection = low.indexOf("outer") >= 0 ? "outer" : "inner";
+    }
+  }
+  for (var ni = folders.length - 1; ni >= 0; ni--){
+    if (atmosRe.test(folders[ni]) || timeRe.test(folders[ni]) || thickRe.test(folders[ni])){
+      out.note = folders[ni];
+      break;
+    }
+  }
+  out.fieldNo = inferObservationFieldNo(fileName || (segments.length ? segments[segments.length - 1] : ""));
+  return out;
+}
+function conditionSourceFor(cond, base, baseSource){
+  cond = cloneCondition(cond); base = cloneCondition(base);
+  if (!conditionHasAny(cond)) return "";
+  var edited = COND_FIELDS.some(function(f){ return cond[f] !== base[f]; });
+  var keptPath = String(baseSource || "").indexOf("path") >= 0 &&
+    COND_FIELDS.some(function(f){ return base[f] !== "" && cond[f] === base[f]; });
+  var keptManual = String(baseSource || "").indexOf("manual") >= 0 &&
+    COND_FIELDS.some(function(f){ return base[f] !== "" && cond[f] === base[f]; });
+  var parts = [];
+  if (keptPath) parts.push("path");
+  if (edited || keptManual) parts.push("manual");
+  return parts.length ? parts.join("+") : "manual";
+}
+function conditionSourceOf(st){
+  if (!st || !conditionHasAny(st.condition)) return "";
+  if (st.conditionBaseSource || conditionHasAny(st.conditionBase)){
+    return conditionSourceFor(st.condition, st.conditionBase, st.conditionBaseSource);
+  }
+  return st.conditionSource || "manual";
+}
+function mergeConditionForNewImage(prev, prevSource, relPath, fileName){
+  prev = cloneCondition(prev);
+  var inferred = inferConditionFromPath(relPath, fileName);
+  var merged = cloneCondition(prev);
+  merged.fieldNo = "";
+  COND_FIELDS.forEach(function(f){ if (inferred[f]) merged[f] = inferred[f]; });
+  var inferredAny = conditionHasAny(inferred);
+  var retainedManual = String(prevSource || "").indexOf("manual") >= 0 &&
+    COND_FIELDS.some(function(f){ return f !== "fieldNo" && prev[f] !== "" && !inferred[f]; });
+  var retainedPath = String(prevSource || "").indexOf("path") >= 0 &&
+    COND_FIELDS.some(function(f){ return f !== "fieldNo" && prev[f] !== "" && !inferred[f]; });
+  var baseSource = "";
+  if (inferredAny){
+    baseSource = "path" + (retainedManual ? "+manual" : "");
+  } else if (conditionHasAny(merged)){
+    var parts = [];
+    if (retainedPath) parts.push("path");
+    if (retainedManual) parts.push("manual");
+    baseSource = parts.join("+");
+  }
+  return { condition: merged, base: cloneCondition(merged), baseSource: baseSource,
+    source: conditionSourceFor(merged, merged, baseSource) };
+}
+function sanitizeFileNamePart(v, maxLen){
+  var out = String(v == null ? "" : v).trim().replace(/%/g, "pct");
+  out = out.replace(/[\/\\:*?"<>|\u0000-\u001f]/g, "_");
+  out = out.replace(/\s+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
+  if (maxLen && out.length > maxLen) out = out.slice(0, maxLen).replace(/_+$/g, "");
+  return out;
+}
+function conditionFileNameSegment(cond){
+  if (!cond) return "";
+  var seg = [cond.atmosphere, cond.oxidationTime, cond.observedSection]
+    .map(function(v){ return sanitizeFileNamePart(v, 24); })
+    .filter(function(v){ return v !== ""; })
+    .join("_");
+  if (seg.length > 60) seg = seg.slice(0, 60).replace(/_+$/g, "");
+  return seg;
+}
+function buildSaveFileName(prefix, st, ts, ext){
+  var seg = conditionFileNameSegment(st && st.condition);
+  var stem = st ? st.stem : "";
+  if (seg) stem = stem.replace(/[_\-]+$/, ""); // 条件を付けるときだけ末尾の区切りと二重にならないようにする
+  return prefix + "_" + stem + (seg ? "_" + seg : "") + "_" + ts + "." + ext;
+}
+function shapeLabelShort(shape){
+  if (shape === "pipe") return "パイプ状";
+  if (shape === "free") return "自由";
+  return "板状";
+}
+function conditionLineFor(st){
+  if (!st || !conditionHasAny(st.condition)) return "";
+  var c = st.condition, parts = [];
+  if (condVal(c, "material")) parts.push("材料 " + condVal(c, "material"));
+  parts.push("形状 " + shapeLabelShort(st.shape));
+  if (condVal(c, "thickness")) parts.push("厚さ " + condVal(c, "thickness"));
+  else if (st.shape === "pipe" && st.pipeDiaMm) parts.push("パイプ外径 " + st.pipeDiaMm + "mm");
+  if (condVal(c, "atmosphere")) parts.push("酸化雰囲気 " + condVal(c, "atmosphere"));
+  if (condVal(c, "oxidationTime")) parts.push("酸化時間 " + condVal(c, "oxidationTime"));
+  if (condVal(c, "observedSection")) parts.push("観察断面 " + condVal(c, "observedSection"));
+  if (condVal(c, "fieldNo")) parts.push("観察視野番号 " + condVal(c, "fieldNo"));
+  if (condVal(c, "note")) parts.push("備考 " + condVal(c, "note"));
+  return "実験条件：" + parts.join(" ／ ");
+}
+function wrapConditionLine(line, imgW){
+  if (!line) return [];
+  var maxUnits = Math.max(56, Math.floor(((imgW || 1280) - 28) / 10));
+  function units(t){
+    var n = 0;
+    for (var i = 0; i < t.length; i++) n += t.charCodeAt(i) > 255 ? 2 : 1;
+    return n;
+  }
+  if (units(line) <= maxUnits) return [line];
+  var chunks = line.split(" ／ "), lines = [], cur = "";
+  chunks.forEach(function(ch){
+    var cand = cur ? cur + " ／ " + ch : ch;
+    if (cur && units(cand) > maxUnits){ lines.push(cur); cur = "　" + ch; }
+    else cur = cand;
+  });
+  if (cur) lines.push(cur);
+  return lines;
+}
+function conditionSummaryText(cond){
+  if (!conditionHasAny(cond)) return "未入力";
+  var parts = [condVal(cond, "material"), condVal(cond, "atmosphere"), condVal(cond, "oxidationTime"),
+    condVal(cond, "observedSection"), condVal(cond, "fieldNo") ? "No." + condVal(cond, "fieldNo") : "",
+    condVal(cond, "thickness")].filter(function(v){ return v !== ""; });
+  if (!parts.length && condVal(cond, "note")) parts.push(condVal(cond, "note"));
+  return parts.join("・");
+}
+function conditionSourceLabel(source){
+  if (source === "path") return "パスから推定";
+  if (source === "manual") return "手入力";
+  if (source === "path+manual") return "パス推定＋手入力";
+  return "未入力";
+}
+function updateConditionSummary(){
+  var el = $("condSummary");
+  if (el) el.textContent = conditionSummaryText(S.condition);
+  var src = $("condSourceText");
+  if (src) src.textContent = "出所：" + conditionSourceLabel(S.conditionSource) +
+    (S.conditionSource ? "（CSV condition_source: " + S.conditionSource + "）" : "");
+}
+function updateConditionShapeDisplay(){
+  var el = $("condShapeDisplay");
+  if (el) el.textContent = shapeLabelShort(S.shape);
+  var hint = $("condThicknessHint");
+  if (hint){
+    var dia = parseFloat(($("pipeDiaInput") || {}).value);
+    hint.textContent = (S.shape === "pipe" && dia > 0)
+      ? "空欄の場合はパイプ外径（" + dia + "mm）を表示に使います"
+      : "試料の厚さ（パイプ状で空欄の場合はパイプ外径を表示に使います）";
+  }
+}
+function syncConditionUI(){
+  COND_FIELDS.forEach(function(f){
+    var el = $(COND_INPUTS[f]);
+    if (el) el.value = (S.condition && S.condition[f]) || "";
+  });
+  updateConditionSummary();
+  updateConditionShapeDisplay();
+}
+COND_FIELDS.forEach(function(f){
+  var el = $(COND_INPUTS[f]);
+  if (!el) return;
+  el.addEventListener("input", function(){
+    if (!S.condition) S.condition = emptyCondition();
+    S.condition[f] = this.value;
+    S.conditionSource = conditionSourceFor(S.condition, S.conditionBase, S.conditionBaseSource);
+    if (S.curIdx >= 0 && S.images[S.curIdx]){
+      var e = S.images[S.curIdx];
+      e.condition = cloneCondition(S.condition);
+      e.conditionBase = cloneCondition(S.conditionBase);
+      e.conditionBaseSource = S.conditionBaseSource;
+      e.conditionSource = S.conditionSource;
+    }
+    updateConditionSummary();
+    var sm = $("saveModal");
+    if (sm && !sm.hidden && typeof updateSavePreviews === "function") updateSavePreviews();
+  });
+});
+/* CONDITION-END */
+
 /* ---------------- 画像読み込み ---------------- */
 function loadFile(file){ loadFiles([file]); }
 /* ---- v1.6.3: 右上ボタンの切替と「追加しました」通知 ----
@@ -1859,7 +2149,7 @@ function loadFiles(files){
       return new Promise(function(res){
         var url = URL.createObjectURL(file);
         var img = new Image();
-        img.onload = function(){ URL.revokeObjectURL(url); processImage(img, file.name); addedNames.push(file.name); res(); };
+        img.onload = function(){ URL.revokeObjectURL(url); processImage(img, file.name, file._relPath || file.webkitRelativePath || ""); addedNames.push(file.name); res(); };
         img.onerror = function(){
           URL.revokeObjectURL(url);
           setScaleAlert("err", "画像を読み込めませんでした：" + file.name, "対応形式は .jpg / .png です。");
@@ -1906,7 +2196,7 @@ function loadFiles(files){
    対策として、共通設定は復元で上書きせず、切替前の現在値をそのまま引き継ぐ。
    エントリ側へは snapshotCurrent が「その画像を測定した時点の共通設定」を記録用に書き込むだけとし
    （CSV・注釈の sample_shape 等の記録用）、復元では読み戻さない。 */
-var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","filenameMag","scaleSource","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","autoCorrected","searchLenPx","selected","label"];
+var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","filenameMag","scaleSource","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","autoCorrected","searchLenPx","selected","label","condition","conditionBase","conditionBaseSource","conditionSource"];
 function deepCopyMeasure(o){
   return {
     baseline: (o.baseline||[]).map(function(pt){ return pt.slice(); }),
@@ -1922,6 +2212,8 @@ function deepCopyMeasure(o){
     barBBox: o.barBBox ? Object.assign({}, o.barBBox) : null,
     selected: o.selected ? Object.assign({}, o.selected) : null,
     sem: o.sem ? JSON.parse(JSON.stringify(o.sem)) : null,
+    condition: cloneCondition(o.condition),
+    conditionBase: cloneCondition(o.conditionBase),
     view: o.view ? Object.assign({}, o.view) : null
   };
 }
@@ -1976,6 +2268,7 @@ function restoreEntry(idx){
   S.detectedMode = e.detectedMode || "";
   $("detectModeSelect").value = S.detectMode || "span";
   $("labelInput").value = S.label || "";
+  syncConditionUI();
   $("fileName").textContent = S.fileName;
   $("emptyState").style.display = "none";
   $("zoomHint").hidden = false; $("coordLabel").hidden = false;
@@ -2053,8 +2346,9 @@ $("labelInput").addEventListener("input", function(){
   if (S.curIdx >= 0 && S.images[S.curIdx]) S.images[S.curIdx].label = this.value;
   renderImageList();
 });
-function processImage(img, name){
+function processImage(img, name, relPath){
   snapshotCurrent(); // 前の画像の状態を先に保存（スケール値等が上書きされる前）
+  var mergedCond = mergeConditionForNewImage(S.condition, S.conditionSource, relPath || "", name);
   S.fileName = name;
   S.stem = name.replace(/\.[^.]+$/, "");
   S.imgW = img.naturalWidth; S.imgH = img.naturalHeight;
@@ -2133,6 +2427,10 @@ function processImage(img, name){
   clearShapeStale();
   S.baseline = []; S.clickPoints = []; S.sidePoint = null; S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = []; S.selected = null; S.history = []; S.dragStartSnapshot = null;
   S.label = S.stem;
+  S.condition = mergedCond.condition;
+  S.conditionBase = mergedCond.base;
+  S.conditionBaseSource = mergedCond.baseSource;
+  S.conditionSource = mergedCond.source;
   S.detectMode = $("detectModeSelect").value || "span";
   S.detectedMode = "";
   S.boundaryModel = (S.detectMode === "span") ? "span" : "segments";
@@ -2147,6 +2445,7 @@ function processImage(img, name){
   S.images.push({ fileName: S.fileName });
   S.curIdx = S.images.length - 1;
   $("labelInput").value = S.label;
+  syncConditionUI();
   S.scalePopupOpen = false;
   fitView();
   // レイアウト確定後にもう一度フィットし直し、表示領域いっぱいに表示する
@@ -2193,6 +2492,7 @@ function updateShapeUI(){
     else if (S.shape === "plate") help.innerHTML = "<b>ステップ2（板状・直線）のやり方：</b> ①母材端面の両端を<b>2点クリック</b> → ②直線として自動確定 → ③次のステップで皮膜側を1点クリックすると垂線が引かれます。";
     else help.innerHTML = "<b>ステップ2（自由・ポリライン）のやり方：</b> ①母材端面に沿ってクリックで点を追加 → ② <kbd>Enter</kbd> または「確定」でポリラインとして確定 → ③次のステップで皮膜側を1点クリックすると垂線が引かれます。点は <kbd>U</kbd> で1点戻せます。";
   }
+  updateConditionShapeDisplay();
   $("kvArcFit").textContent = S.arc ? ("中心 (" + S.arc.cx.toFixed(1) + ", " + S.arc.cy.toFixed(1) + ") ／ 半径 " + S.arc.r.toFixed(1) + " px ／ 残差RMS " + S.arc.rms.toFixed(2) + " px") : "未実施";
 }
 /* ---- v1.6.0／v1.6.1 試料形状・パイプ外径・測定モードの設定（localStorageに保存するのはこの設定のみ） ----
@@ -3140,8 +3440,10 @@ function histogramPngBlob(h, st){
       "垂線 " + h.n + " 本 ／ ビン幅 " + h.w + " µm ／ 縦軸：" + (unit === "percent" ? "割合 (%)" : "頻度（本数）"),
       "膜厚 平均 " + mean.toFixed(2) + " µm ± SD " + sd.toFixed(2) + " µm"
     ];
+    var condLinesH = wrapConditionLine(conditionLineFor(st), W);
+    if (condLinesH.length) Array.prototype.splice.apply(meta, [1, 0].concat(condLinesH));
     meta.forEach(function(ln, i){ c.fillText(ln, 36, 82 + i * 24); });
-    var padL = 78, padR = 30, padT = 200, padB = 78;
+    var padL = 78, padR = 30, padT = 82 + meta.length * 24 + 22, padB = 78;
     var plotW = W - padL - padR, plotH = H - padT - padB;
     var nb = h.counts.length, bw = plotW / nb, g, i, j;
     c.font = "14px sans-serif";
@@ -3282,7 +3584,7 @@ function csvEscape(v){
   return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 }
 function csvHeader(){
-  return "point_index,base_x_px,base_y_px,length_px,length_um,n_segments,segments_px,method,scale_um_per_px,image_file,app_version,sample_shape,pipe_diameter_mm,detection_method,sample_label,measure_mode,spacing_px,spacing_um,search_length_um,multi_delta,multi_min_seg_px,multi_min_gap_px,continuity_corrected,sem_magnification,sem_detector,sem_accel_voltage_kv,sem_wd_mm,sem_scale_bar_um,scale_source";
+  return "point_index,base_x_px,base_y_px,length_px,length_um,n_segments,segments_px,method,scale_um_per_px,image_file,app_version,sample_shape,pipe_diameter_mm,detection_method,sample_label,measure_mode,spacing_px,spacing_um,search_length_um,multi_delta,multi_min_seg_px,multi_min_gap_px,continuity_corrected,sem_magnification,sem_detector,sem_accel_voltage_kv,sem_wd_mm,sem_scale_bar_um,scale_source,sample_material,sample_thickness,oxidation_atmosphere,oxidation_time,observed_section,observation_field_no,experiment_note,condition_source";
 }
 function csvDetectCode(st){
   var mode = (st && (st.detectedMode || st.detectMode)) || "span";
@@ -3322,7 +3624,15 @@ function csvRowsFor(st){
       (st.sem && st.sem.accelKv != null) ? st.sem.accelKv : "",
       (st.sem && st.sem.wdMm != null) ? st.sem.wdMm : "",
       (st.sem && st.sem.scaleBarUm != null) ? st.sem.scaleBarUm : "",
-      csvEscape(st.scaleSource || "")
+      csvEscape(st.scaleSource || ""),
+      csvEscape(condVal(st.condition, "material")),
+      csvEscape(condVal(st.condition, "thickness")),
+      csvEscape(condVal(st.condition, "atmosphere")),
+      csvEscape(condVal(st.condition, "oxidationTime")),
+      csvEscape(condVal(st.condition, "observedSection")),
+      csvEscape(condVal(st.condition, "fieldNo")),
+      csvEscape(condVal(st.condition, "note")),
+      csvEscape(conditionSourceOf(st))
     ].join(","));
   }
   return rows;
@@ -3371,7 +3681,9 @@ function semConditionLine(){
 }
 function buildAnnotatedPngBlob(cb){
   var st = statsSummary();
-  var panelH = 252;
+  pipeRadiusPx();
+  var condLines = wrapConditionLine(conditionLineFor(S), S.imgW);
+  var panelH = 252 + condLines.length * 28;
   var oc = document.createElement("canvas");
   oc.width = S.imgW; oc.height = S.imgH + panelH;
   var octx = oc.getContext("2d");
@@ -3410,6 +3722,7 @@ function buildAnnotatedPngBlob(cb){
     "測定モード：" + (S.mode === "freq" ? "膜厚頻度分布" : "通常測定") + " ／ 垂線間隔 " + (S.paramSpacingPx != null ? S.paramSpacingPx : "—") + " px（" + (S.paramSpacingPx != null ? (S.paramSpacingPx * S.umPerPx).toFixed(2) : "—") + " µm） ／ 最大探索長 " + (S.paramSearchUm != null ? S.paramSearchUm : "—") + " µm",
     "検出方法：" + detectModeLabel() + "（輝度プロファイルを平滑化して判定、AI不使用）"  + (((S.detectedMode || S.detectMode) === "span" || (S.detectedMode || S.detectMode) === "multi") ? (" ／ 分類パラメータ Δ=" + (S.paramDelta != null ? S.paramDelta : "—") + "・最小区間 " + (S.paramMinSeg != null ? S.paramMinSeg : "—") + "px" + ((S.detectedMode || S.detectMode) === "multi" ? ("・最小ギャップ " + (S.paramMinGap != null ? S.paramMinGap : "—") + "px") : "")) : "") + (((S.autoCorrected || []).some(function(v){ return v; })) ? " ／ 隣接連続性補正あり" : "")
   ];
+  if (condLines.length) Array.prototype.splice.apply(lines, [3, 0].concat(condLines));
   lines.forEach(function(ln, idx){
     octx.font = idx === 0 ? "bold 21px sans-serif" : "19px sans-serif";
     octx.fillText(ln, 14, y0 + 32 + idx * 28);
@@ -3452,21 +3765,26 @@ function updateSaveDirUI(){
   }
 }
 function updateSavePreviews(){
+  snapshotCurrent();
   var all = saveTargetValue() === "all";
   var showHist = anyFreqTarget();
   $("ciHistCsvWrap").style.display = showHist ? "" : "none";
   $("ciHistPngWrap").style.display = showHist ? "" : "none";
   if (all){
     var n = Math.max(1, measuredIdxs().length);
-    $("saveFileCsv").textContent = "測定済み " + n + " 画像分を画像ごとに保存（例：measurements_<画像名>_" + saveTs + ".csv）";
-    $("saveFilePng").textContent = "測定済み " + n + " 画像分を画像ごとに保存（例：annotated_<画像名>_" + saveTs + ".png）";
-    $("saveFileHistCsv").textContent = "頻度分布モードの画像分のみ（例：histogram_<画像名>_" + saveTs + ".csv）";
-    $("saveFileHistPng").textContent = "頻度分布モードの画像分のみ（例：histogram_<画像名>_" + saveTs + ".png）";
+    var firstIdx = measuredIdxs()[0];
+    var firstSt = (firstIdx != null && S.images[firstIdx]) ? S.images[firstIdx] : S;
+    var freqIdx = measuredIdxs().filter(function(i){ return S.images[i].mode === "freq"; })[0];
+    var freqSt = (freqIdx != null && S.images[freqIdx]) ? S.images[freqIdx] : firstSt;
+    $("saveFileCsv").textContent = "測定済み " + n + " 画像分を画像ごとに保存（例：" + buildSaveFileName("measurements", firstSt, saveTs, "csv") + "）";
+    $("saveFilePng").textContent = "測定済み " + n + " 画像分を画像ごとに保存（例：" + buildSaveFileName("annotated", firstSt, saveTs, "png") + "）";
+    $("saveFileHistCsv").textContent = "頻度分布モードの画像分のみ（例：" + buildSaveFileName("histogram", freqSt, saveTs, "csv") + "）";
+    $("saveFileHistPng").textContent = "頻度分布モードの画像分のみ（例：" + buildSaveFileName("histogram", freqSt, saveTs, "png") + "）";
   } else {
-    $("saveFileCsv").textContent = "measurements_" + S.stem + "_" + saveTs + ".csv";
-    $("saveFilePng").textContent = "annotated_" + S.stem + "_" + saveTs + ".png";
-    $("saveFileHistCsv").textContent = "histogram_" + S.stem + "_" + saveTs + ".csv";
-    $("saveFileHistPng").textContent = "histogram_" + S.stem + "_" + saveTs + ".png";
+    $("saveFileCsv").textContent = buildSaveFileName("measurements", S, saveTs, "csv");
+    $("saveFilePng").textContent = buildSaveFileName("annotated", S, saveTs, "png");
+    $("saveFileHistCsv").textContent = buildSaveFileName("histogram", S, saveTs, "csv");
+    $("saveFileHistPng").textContent = buildSaveFileName("histogram", S, saveTs, "png");
   }
   updateSaveValidity();
 }
@@ -3500,6 +3818,7 @@ function openSaveDialog(){
     setSaveStatus("保存できる測定結果がありません。先に測定を完了してください。", true);
     return;
   }
+  snapshotCurrent();
   saveTs = timestamp();
   ["saveChkCsv","saveChkPng","saveChkHistCsv","saveChkHistPng"].forEach(function(id){ $(id).checked = true; });
   var cur = document.querySelector('input[name="saveTarget"][value="current"]');
@@ -3526,20 +3845,20 @@ async function runUnifiedSave(){
     for (var t = 0; t < idxs.length; t++){
       if (idxs[t] !== S.curIdx){ switchImage(idxs[t]); await sleepMs(90); }
       if (items.indexOf("csv") >= 0){
-        results.push(await saveBlobDetailed(buildMeasurementsCsvBlob(S), "measurements_" + S.stem + "_" + saveTs + ".csv"));
+        results.push(await saveBlobDetailed(buildMeasurementsCsvBlob(S), buildSaveFileName("measurements", S, saveTs, "csv")));
       }
       if (items.indexOf("png") >= 0){
         var ab = await new Promise(function(res){ buildAnnotatedPngBlob(res); });
-        if (ab) results.push(await saveBlobDetailed(ab, "annotated_" + S.stem + "_" + saveTs + ".png"));
-        else results.push({ filename: "annotated_" + S.stem + "_" + saveTs + ".png", ok: false, dest: "画像の生成に失敗しました" });
+        if (ab) results.push(await saveBlobDetailed(ab, buildSaveFileName("annotated", S, saveTs, "png")));
+        else results.push({ filename: buildSaveFileName("annotated", S, saveTs, "png"), ok: false, dest: "画像の生成に失敗しました" });
       }
       if (S.mode === "freq" && (items.indexOf("histCsv") >= 0 || items.indexOf("histPng") >= 0)){
         var h = histForState(S);
-        if (h && items.indexOf("histCsv") >= 0) results.push(await saveBlobDetailed(histogramCsvBlob(h), "histogram_" + S.stem + "_" + saveTs + ".csv"));
+        if (h && items.indexOf("histCsv") >= 0) results.push(await saveBlobDetailed(histogramCsvBlob(h), buildSaveFileName("histogram", S, saveTs, "csv")));
         if (h && items.indexOf("histPng") >= 0){
           var hb = await histogramPngBlob(h, S);
-          if (hb) results.push(await saveBlobDetailed(hb, "histogram_" + S.stem + "_" + saveTs + ".png"));
-          else results.push({ filename: "histogram_" + S.stem + "_" + saveTs + ".png", ok: false, dest: "画像の生成に失敗しました" });
+          if (hb) results.push(await saveBlobDetailed(hb, buildSaveFileName("histogram", S, saveTs, "png")));
+          else results.push({ filename: buildSaveFileName("histogram", S, saveTs, "png"), ok: false, dest: "画像の生成に失敗しました" });
         }
       }
     }
@@ -4228,6 +4547,74 @@ function droppedFiles(ev){
   }
   return out;
 }
+
+/* DROP-START v1.10.0 フォルダごとドロップ：webkitGetAsEntry で再帰走査し、画像ファイルのみを相対パス順に集める。
+   相対パスは実験条件の推定にだけ使い、保持・記録はしない。 */
+function isImageFile(f){
+  return /\.(jpe?g|png)$/i.test((f && f.name) || "") || (f && (f.type === "image/jpeg" || f.type === "image/png"));
+}
+function traverseEntry(entry, inDirectory){
+  return new Promise(function(resolve){
+    if (!entry){ resolve([]); return; }
+    if (entry.isFile){
+      entry.file(function(f){
+        f._relPath = String(entry.fullPath || f.name).replace(/^\//, "");
+        resolve((!inDirectory || isImageFile(f)) ? [f] : []);
+      }, function(){ resolve([]); });
+      return;
+    }
+    if (entry.isDirectory){
+      var reader = entry.createReader(), all = [];
+      (function readBatch(){
+        reader.readEntries(function(entries){
+          if (!entries || !entries.length){
+            Promise.all(all.map(function(e){ return traverseEntry(e, true); })).then(function(lists){
+              resolve([].concat.apply([], lists));
+            });
+          } else {
+            all = all.concat(Array.prototype.slice.call(entries));
+            readBatch();
+          }
+        }, function(){ resolve([]); });
+      })();
+      return;
+    }
+    resolve([]);
+  });
+}
+function collectDroppedFiles(ev){
+  var dt = ev.dataTransfer;
+  if (!dt) return Promise.resolve([]);
+  var entries = [];
+  if (dt.items){
+    for (var i = 0; i < dt.items.length; i++){
+      var it = dt.items[i];
+      if (it.kind === "file" && it.webkitGetAsEntry){
+        var en = it.webkitGetAsEntry();
+        if (en) entries.push(en);
+      }
+    }
+  }
+  function sortByRelPath(files){
+    return files.sort(function(a, b){
+      return String(a._relPath || a.name).localeCompare(String(b._relPath || b.name), undefined, { numeric: true });
+    });
+  }
+  if (entries.length){
+    return Promise.all(entries.map(function(e){ return traverseEntry(e, false); })).then(function(lists){
+      return sortByRelPath([].concat.apply([], lists));
+    });
+  }
+  var files = droppedFiles(ev);
+  var hasRel = false;
+  files.forEach(function(f){
+    f._relPath = f.webkitRelativePath || f.name;
+    if (f.webkitRelativePath) hasRel = true;
+  });
+  if (hasRel) files = sortByRelPath(files.filter(isImageFile));
+  return Promise.resolve(files);
+}
+/* DROP-END */
 function setDragVisual(on){
   wrap.classList.toggle("drag", !!on);
   var es = $("emptyState");
@@ -4253,8 +4640,9 @@ window.addEventListener("drop", function(ev){
   ev.preventDefault();
   setDragVisual(false);
   if (anyOverlayOpen()) return; // モーダル／説明ページ表示中は背面へ読み込まない
-  var fs = droppedFiles(ev);
-  if (fs.length) loadFiles(fs);
+  collectDroppedFiles(ev).then(function(fs){
+    if (fs.length) loadFiles(fs);
+  });
 });
 
 /* ---------------- v1.7.0 このツールについて ----------------
@@ -4308,6 +4696,7 @@ $("verBadge").textContent = APP_VERSION + " ・ " + APP_VERSION_DATE;
 $("verFoot").textContent = APP_VERSION + "（" + APP_VERSION_DATE + "）";
 updateScaleUI(false);
 loadShapeSettings(); // v1.6.0：保存済みの試料形状・パイプ外径・検出方式（設定のみ）を復元する
+syncConditionUI(); // v1.10.0 実験条件欄の初期表示（形状表示の連動含む）
 updateDetectParamVisibility();
 updateShapeUI();
 updatePhaseUI();
