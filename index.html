@@ -35,6 +35,19 @@
   a{color:var(--accent)}
 
   .layout{display:flex;flex-direction:column;min-height:100dvh}
+  /* ---- v1.7.1: タイトル〜ステップ〜「今やること」を上部に固定（モーダル60・説明80より下） ---- */
+  :root{--head-h:148px}
+  .sticky-head{position:sticky;top:0;z-index:40;background:var(--panel);box-shadow:0 6px 16px rgba(20,30,27,.10)}
+  @media (prefers-color-scheme: dark){ .sticky-head{box-shadow:0 6px 16px rgba(0,0,0,.35)} }
+  @media (max-width:640px){
+    .sticky-head .topbar{padding:6px 10px;gap:4px 8px}
+    .sticky-head .topbar h1{font-size:15px}
+    .sticky-head .topbar h1 small{display:none}
+    .sticky-head .privacy{display:none}
+    .sticky-head .fname{max-width:150px}
+    .sticky-head .file-label{min-height:34px;padding:0 10px}
+    .sticky-head .nowbar{padding:6px 10px;font-size:13px}
+  }
   /* ---- top bar ---- */
   .topbar{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
   .topbar h1{font-size:17px;font-weight:800;margin:0;letter-spacing:.02em;white-space:nowrap}
@@ -99,6 +112,7 @@
   .empty .big{font-size:15px;font-weight:700;color:#fff}
   .empty p{margin:0;font-size:12.5px;color:#9db3ac;max-width:420px}
   .empty.drag{outline:3px dashed var(--accent);outline-offset:-12px}
+  .canvas-wrap.drag{outline:3px dashed var(--accent);outline-offset:-6px}
   .zoomhint{position:absolute;left:10px;bottom:8px;font-size:11px;color:rgba(255,255,255,.75);background:rgba(0,0,0,.45);padding:3px 9px;border-radius:99px;pointer-events:none}
   .coord{position:absolute;right:10px;bottom:8px;font-size:11px;color:rgba(255,255,255,.85);background:rgba(0,0,0,.45);padding:3px 9px;border-radius:99px;pointer-events:none}
   .scale-chip-wrap{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:6;max-width:min(94%,360px)}
@@ -182,7 +196,7 @@
   .card.closed .acc-head{margin-bottom:0}
   .card.closed .acc-head .chev{transform:rotate(-90deg)}
   .card.closed .acc-body{display:none}
-  .resultbar{position:sticky;top:8px;z-index:5;background:var(--panel);border:1.5px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow);padding:9px 12px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+  .resultbar{position:sticky;top:calc(var(--head-h) + 8px);z-index:5;background:var(--panel);border:1.5px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow);padding:9px 12px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
   .resultbar[hidden]{display:none}
   .rb-stats{flex:1;min-width:180px;font-size:12.5px;color:var(--ink2)}
   .rb-stats .rb-main{font-size:14px;color:var(--ink)}
@@ -273,9 +287,10 @@
 </head>
 <body>
 <div class="layout">
+  <div class="sticky-head" id="stickyHead">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.7.0 ・ 2026-12-13</span>
+    <span class="ver" id="verBadge">v1.7.1 ・ 2026-12-16</span>
     <div class="filebox">
       <label class="file-label" id="fileLabel"><span id="fileLabelText">📂 画像を開く（複数可）</span><input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -292,6 +307,7 @@
   </nav>
 
   <div class="nowbar" role="status" aria-live="polite"><span class="nowbar-tag">今やること</span><span id="stageMsg">画像を開く（複数可）</span></div>
+  </div><!-- /sticky-head -->
 
   <div class="main">
     <section class="stage-card">
@@ -453,7 +469,7 @@
         <button type="button" class="acc-head">操作のしかた<span class="chev" aria-hidden="true">▾</span></button>
         <div class="acc-body">
         <ul>
-          <li><b>試料形状：</b>最初の読み込み時に形状の確認画面が出ます（前回の形状と外径が初期値です）。2枚目以降は確認画面を出さず、形状・パイプ外径・測定モード・測定パラメータは全画像共通の設定としてそのまま引き継がれます。形状とパイプ外径は右パネルでもいつでも変更でき、変更すると以降の画像にも引き継がれます（このブラウザに保存されます。保存されるのはこの設定のみです）。基準線の確定後に外径を変えた場合は、右パネルに「再フィット」ボタンが出ます（再検出すると手動修正はリセットされます）。</li>
+          <li><b>試料形状：</b>最初の読み込み時（ファイル選択でもドラッグ＆ドロップでも）に形状の確認画面が出ます（前回の形状と外径が初期値です）。2枚目以降は確認画面を出さず、形状・パイプ外径・測定モード・測定パラメータは全画像共通の設定としてそのまま引き継がれます。形状とパイプ外径は右パネルでもいつでも変更でき、変更すると以降の画像にも引き継がれます（このブラウザに保存されます。保存されるのはこの設定のみです）。基準線の確定後に外径を変えた場合は、右パネルに「再フィット」ボタンが出ます（再検出すると手動修正はリセットされます）。</li>
           <li><b>手順2（板状）：</b>端面を2点クリックすると直線として自動確定。<b>（パイプ状）：</b>端面に沿って3点以上（2点でも可）クリックし <kbd>Enter</kbd> で円弧フィット。<b>（自由）：</b>クリックで点を追加し <kbd>Enter</kbd> で確定。<kbd>U</kbd>で1点戻せます。</li>
           <li><b>手順3：</b>基準線確定直後のポップアップで測定モードと垂線間隔を選択 → 皮膜がある側を1点クリックで、垂線と境界を自動検出。モードと間隔は右パネルでも変更可能（検出後は再検出で反映）。</li>
           <li><b>測定結果：</b>詳細（統計・垂線ごとの表）は画像の下に表示。膜厚頻度分布モードではヒストグラムも画像の下に常時表示（ビン幅・縦軸の切替はヒストグラムのすぐ下）。表の行クリックで画像側の点を選択可能。右パネルには結果サマリー（平均±SDと保存ボタン）を表示。</li>
@@ -462,7 +478,7 @@
           <li>基準線上の<b>足点は移動できません</b>（クリックはその垂線を選択するだけです）。境界点は<b>基準線を越えて反対側へも</b>ドラッグできます（膜厚は区間の長さの合計として計算されます）。</li>
           <li>皮膜が途切れている箇所は、点を選択中に<b>右クリック</b>で境界点を追加すると、区間が交互に合計されます。</li>
           <li><b>点の削除：</b>消したい境界点を選択して <kbd>Delete</kbd>／<kbd>Backspace</kbd> を押すか、ツールバーの「選択中の点を削除」ボタンを押してください。その点だけが消え、残りの点で区間と膜厚が再計算されます。点を全部消した垂線は膜厚0（区間なし）になります。基準線上の足点は削除できません。誤って消した場合は <kbd>Ctrl</kbd>＋<kbd>Z</kbd>（Macは <kbd>Cmd</kbd>＋<kbd>Z</kbd>）または「元に戻す」ボタンで、直前の削除・移動・追加を取り消せます（履歴は最大50件）。</li>
-          <li><kbd>Esc</kbd>で選択解除。<b>トラックパッド：</b>二本指スクロールは画面移動（パン）で、拡大縮小はしません。ピンチ操作（または <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイール）だけが段階ズーム（1.25倍刻み、アニメーションなし）です。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を押して「スクロール：ズーム」に切り替えてください。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも画面を移動できます。</li>
+          <li><kbd>Esc</kbd>で選択解除。<b>トラックパッド：</b>二本指スクロールは画面移動（パン）で、拡大縮小はしません。ピンチ操作（または <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイール）だけが段階ズーム（1.25倍刻み、アニメーションなし）です。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を押して「スクロール：ズーム」に切り替えてください。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも画面を移動できます。拡大中も画像は表示枠から完全に出ていかず、画像端で止まります。</li>
           <li><b>スケールバー確認：</b>画面右上の小さなチップ（例「スケールバー 53px = 10µm」）が常時表示です。チップをクリックしたときだけ情報帯の拡大図（検出枠つき）が小さく表示され、×ボタンや再クリックで閉じられます。チップ自体はツールバーの「スケール表示」ボタンで表示／非表示を切り替えられます。</li>
           <li><b>スケールについて：</b>スケールは読み込み時に自動検出され、確定すればそのまま基準線の手順へ進みます（「スケール確認」という手順はありません）。自動検出できなかった場合に限り、上部に案内が出ます。その場合は右パネル「スケール換算」でバーの長さ（px）と実長（µm）を入力し「スケールを適用」を押してください。検出結果の確認・手動修正は、右パネルのスケール換算とチップ表示でいつでも行えます。</li>
           <li><b>最初からやり直し：</b>ツールバーの「最初からやり直し」は、画像を読み込んでいればどの手順でも押せます。押すと現在の画像の測定（基準線・検出結果・手動修正）だけが消え、基準線の手順からやり直せます。読み込んだ画像とスケール・形状設定は保持されます。</li>
@@ -471,7 +487,7 @@
       </div>
     </aside>
   </div>
-  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.7.0（2026-12-13）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
+  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.7.1（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
 </div>
 
 <!-- v1.7.0 このツールについて：単一HTML内の埋め込みページ。測定状態は保持したまま表示／非表示を切り替える -->
@@ -479,7 +495,7 @@
   <div class="about-inner">
     <div class="about-head">
       <h2 id="aboutTitle">このツールについて</h2>
-      <span class="about-ver">v1.7.0 ・ 2026-12-13</span>
+      <span class="about-ver">v1.7.1 ・ 2026-12-16</span>
       <button type="button" class="about-back" id="aboutCloseBtnTop">← 測定画面に戻る</button>
     </div>
     <div class="about-body">
@@ -519,7 +535,7 @@
           <li><b>区間の追加：</b>皮膜が途切れている箇所は、点を選択中に右クリックで境界点を追加する。区間は交互に合計される。</li>
           <li><b>点の削除：</b>境界点を選択して <kbd>Delete</kbd>／<kbd>Backspace</kbd>、または「選択中の点を削除」ボタン。その点だけが消え、残りの点で区間・膜厚・統計・ヒストグラムを再計算する。全点削除時は膜厚0・区間数0としてCSVにも記録される。</li>
           <li><b>元に戻す：</b><kbd>Ctrl</kbd>＋<kbd>Z</kbd>（Macは <kbd>Cmd</kbd>＋<kbd>Z</kbd>）または「元に戻す」ボタンで、直前の削除・移動・追加を取り消せる。履歴は最大50件。<kbd>U</kbd> は手順2で1点戻す。<kbd>Esc</kbd> で選択解除。</li>
-          <li><b>表示の移動・拡大：</b>二本指スクロールは画面移動（パン）、ピンチまたは <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイールは段階ズーム（1.25倍刻み）。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも移動できる。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を「スクロール：ズーム」に切り替える。</li>
+          <li><b>表示の移動・拡大：</b>二本指スクロールは画面移動（パン）、ピンチまたは <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイールは段階ズーム（1.25倍刻み）。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも移動できる。拡大中も画像は表示枠から完全に出ていかず、画像端で止まる。画像ファイルは画面のどこへドロップしても読み込め、初回は試料形状確認が出る（追加ドロップでは出ない）。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を「スクロール：ズーム」に切り替える。</li>
           <li><b>スケールバー確認：</b>画面右上のチップ（例「スケールバー 53px = 10µm」）をクリックすると情報帯の拡大図が表示される。ツールバーの「スケール表示」でチップ自体の表示／非表示を切り替える。</li>
           <li><b>表と画像の連動：</b>測定結果の表の行をクリックすると、画像側でもその垂線が選択される。</li>
           <li><b>最初からやり直し：</b>画像を読み込んでいればどの手順でも押せる。現在の画像の測定（基準線・検出結果・手動修正）だけを消し、画像・スケール・形状設定は保持する。</li>
@@ -539,6 +555,8 @@
 
       <section class="changelog" aria-labelledby="aboutHistoryH">
         <h3 id="aboutHistoryH">変更履歴</h3>
+        <h4>v1.7.1（2026-12-16）</h4>
+        <p>3点を直した。①ドラッグ＆ドロップ：画像欄だけでなく画面のどこへ落としても読み込めるようにし、初回読み込み時はファイル選択時と同じ試料形状確認ポップアップを出すようにした（既に画像がある状態での追加ドロップは従来どおり追加扱いで、ポップアップは出さず現在の画像・測定状態・全画像共通設定を保持する。初回は1枚目を表示する）。②画像の移動（パン）：拡大時も画像が表示枠から完全に出ていかないよう、パン量を画像端で止まる範囲に制限した。ズーム・全体表示・画像切替・画面サイズ変更でも同じ制限を適用する。③上部固定：タイトル・ステップタブ・「今やること」案内バーを上部に固定し、ページを下へスクロールしても常に見えるようにした（形状確認・モード選択・保存・説明ページの表示時はそちらが前面に出る）。</p>
         <h4>v1.7.0（2026-12-13）</h4>
         <p>画面下部の長文フッターを1行の短い表示に整理し、検出方式の解説と変更履歴をこの「このツールについて」ページへ移した。「戻る」ボタンと <kbd>Esc</kbd> キーで測定画面に戻れる。測定途中の状態は保持される。</p>
         <h4>v1.6.5</h4>
@@ -666,8 +684,8 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.7.0";
-var APP_VERSION_DATE = "2026-12-13";
+var APP_VERSION = "v1.7.1";
+var APP_VERSION_DATE = "2026-12-16";
 
 var S = {
   fileName: "", stem: "",
@@ -1268,7 +1286,9 @@ function loadFiles(files){
       if (addedNames.length && prevIdx >= 0 && S.images[prevIdx]) restoreEntry(prevIdx);
       if (addedNames.length) showAddNotice(addedNames);
       updateFileButton();
-    } else if (S.imgW){
+    } else if (S.imgW && addedNames.length){
+      // v1.7.1：ファイル選択でもドラッグ＆ドロップでもこの初回経路を通り、
+      // 試料形状確認ポップアップを出す（スケール自動確定時。未確定時は手動適用後に提示）。
       // v1.6.4 修正：初回読み込みでは必ず1枚目（index 0）を表示する。
       // 従来は processImage が呼ばれるたびに curIdx が末尾へ進むため、複数枚読み込むと最後の画像（2枚目以降）が表示されたままになっていた。
       if (S.images && S.images.length) restoreEntry(0);
@@ -1512,7 +1532,15 @@ function processImage(img, name){
 function setScaleAlert(type, title, body){
   var el = $("scaleAlert");
   if (!type){ el.innerHTML = ""; return; }
-  el.innerHTML = '<div class="alert ' + type + '"><b>' + title + '</b>' + (body || "") + '</div>';
+  // ファイル名など外部由来の文字列が混ざるため、innerHTML ではなく textContent で組み立てる
+  var box = document.createElement("div");
+  box.className = "alert " + (type === "err" || type === "warn" || type === "ok" ? type : "warn");
+  var b = document.createElement("b");
+  b.textContent = title || "";
+  box.appendChild(b);
+  box.appendChild(document.createTextNode(body || ""));
+  el.innerHTML = "";
+  el.appendChild(box);
 }
 /* ---------------- 試料形状UI ---------------- */
 function shapeMode(){ return S.shape; }
@@ -2623,6 +2651,25 @@ function resizeCanvas(){
   canvas.height = Math.max(2, Math.round(r.height * dpr));
   draw();
 }
+/* ---- v1.7.1: パン量の制限 ----
+   拡大中も画像が表示枠から完全に出ていかないよう、表示原点（ox, oy）を
+   「画像端が枠端で止まる」範囲にクランプする。
+   ・画像が枠より大きい方向：その方向は枠を常時覆う範囲（ox ∈ [枠幅−画像表示幅, 0]）
+   ・画像が枠より小さい方向：画像全体が枠内に収まる範囲（ox ∈ [0, 枠幅−画像表示幅]）
+   パン（ドラッグ／ホイール）・ズーム・全体表示・画像切替・リサイズのいずれでも、
+   draw() の冒頭で必ず通すため、どの経路でも枠外へは出ていかない。
+   境界点ドラッグ等は画像座標で処理されるため影響しない。 */
+function clampView(){
+  if (!S.grayW || !S.view || !(S.view.scale > 0)) return;
+  var w = wrap.clientWidth, h = wrap.clientHeight;
+  if (!w || !h || w < 20 || h < 20) return;
+  var iw = S.grayW * S.view.scale;
+  var ih = (S.imgH || S.grayH) * S.view.scale;
+  var loX = Math.min(0, w - iw), hiX = Math.max(0, w - iw);
+  var loY = Math.min(0, h - ih), hiY = Math.max(0, h - ih);
+  S.view.ox = Math.min(Math.max(S.view.ox, loX), hiX);
+  S.view.oy = Math.min(Math.max(S.view.oy, loY), hiY);
+}
 function fitView(){
   if (!S.grayW) return;
   var w = wrap.clientWidth || wrap.getBoundingClientRect().width;
@@ -2638,6 +2685,7 @@ function fitView(){
   S.view.scale = s;
   S.view.ox = (w - S.grayW * s) / 2;
   S.view.oy = (h - fullH * s) / 2;
+  clampView();
   draw();
 }
 function draw(){
@@ -2646,6 +2694,7 @@ function draw(){
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!S.grayCanvas) return;
+  clampView(); // v1.7.1：どの操作経路でも画像が枠外へ完全に出ていかない
   ctx.imageSmoothingEnabled = S.view.scale < 1.2;
   ctx.setTransform(dpr * S.view.scale, 0, 0, dpr * S.view.scale, dpr * S.view.ox, dpr * S.view.oy);
   // 情報帯（スケールバーを含む黒帯）ごと表示し、検出位置を目視確認できるようにする
@@ -2742,6 +2791,7 @@ function zoomAt(sx, sy, factor){
   S.view.scale = Math.min(40, Math.max(0.02, S.view.scale * factor));
   S.view.ox = sx - ix * S.view.scale;
   S.view.oy = sy - iy * S.view.scale;
+  clampView();
   draw();
 }
 
@@ -3145,20 +3195,67 @@ window.addEventListener("keyup", function(ev){
   if (ev.code === "Space"){ S.spaceDown = false; canvas.style.cursor = "crosshair"; }
 });
 
-/* ---------------- ファイル入力 / DnD ---------------- */
+/* ---------------- ファイル入力 / DnD ----------------
+   v1.7.1：ドラッグ＆ドロップは画像欄だけでなく画面のどこへ落としても受け付ける
+   （画像欄の外へ落としてブラウザが画像ファイルを開いてしまう事故も防ぐ）。
+   読み込みはファイル選択と全く同じ loadFiles() を通るため、初回読み込み時は
+   試料形状確認ポップアップが出て1枚目が表示され、既に画像がある場合の
+   追加ドロップは追加扱い（ポップアップなし・現在の画像と設定を保持）になる。 */
 $("fileInput").addEventListener("change", function(ev){
   if (ev.target.files && ev.target.files.length) loadFiles(ev.target.files);
   ev.target.value = "";
 });
+function dragHasFiles(ev){
+  var dt = ev.dataTransfer;
+  if (!dt) return false;
+  if (dt.files && dt.files.length) return true;
+  var types = dt.types || [];
+  for (var i = 0; i < types.length; i++) if (types[i] === "Files") return true;
+  return false;
+}
+function droppedFiles(ev){
+  var dt = ev.dataTransfer;
+  if (!dt) return [];
+  if (dt.files && dt.files.length) return Array.prototype.slice.call(dt.files);
+  // 一部ブラウザ向け：files が空でも items から取り出す
+  var out = [];
+  if (dt.items){
+    for (var i = 0; i < dt.items.length; i++){
+      if (dt.items[i].kind === "file"){
+        var f = dt.items[i].getAsFile();
+        if (f) out.push(f);
+      }
+    }
+  }
+  return out;
+}
+function setDragVisual(on){
+  wrap.classList.toggle("drag", !!on);
+  var es = $("emptyState");
+  if (es) es.classList.toggle("drag", !!on);
+}
+function anyOverlayOpen(){
+  return !$("aboutPage").hidden || !$("shapeModal").hidden || !$("modeModal").hidden || !$("saveModal").hidden;
+}
 ["dragenter", "dragover"].forEach(function(t){
-  wrap.addEventListener(t, function(ev){ ev.preventDefault(); $("emptyState").classList.add("drag"); });
+  window.addEventListener(t, function(ev){
+    if (!dragHasFiles(ev)) return;
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy";
+    if (!anyOverlayOpen()) setDragVisual(true);
+  });
 });
-["dragleave", "drop"].forEach(function(t){
-  wrap.addEventListener(t, function(ev){ ev.preventDefault(); $("emptyState").classList.remove("drag"); });
+window.addEventListener("dragleave", function(ev){
+  // ウィンドウの外へ出たときだけ表示を消す（子要素間の移動では消さない）
+  if (!ev.relatedTarget) setDragVisual(false);
 });
-wrap.addEventListener("drop", function(ev){
-  var fs = ev.dataTransfer && ev.dataTransfer.files;
-  if (fs && fs.length) loadFiles(fs);
+window.addEventListener("drop", function(ev){
+  if (!dragHasFiles(ev)) return;
+  ev.preventDefault();
+  setDragVisual(false);
+  if (anyOverlayOpen()) return; // モーダル／説明ページ表示中は背面へ読み込まない
+  var fs = droppedFiles(ev);
+  if (fs.length) loadFiles(fs);
 });
 
 /* ---------------- v1.7.0 このツールについて ----------------
@@ -3193,6 +3290,19 @@ window.addEventListener("keydown", function(ev){
 });
 
 /* ---------------- 初期化 ---------------- */
+/* v1.7.1：固定ヘッダーの実高さを CSS 変数へ反映し、結果サマリー（sticky）が
+   ヘッダーの下に隠れないようにする。 */
+(function(){
+  var head = $("stickyHead");
+  if (!head) return;
+  function syncHeadH(){
+    var h = Math.round(head.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty("--head-h", h + "px");
+  }
+  syncHeadH();
+  if (window.ResizeObserver) new ResizeObserver(syncHeadH).observe(head);
+  window.addEventListener("resize", syncHeadH);
+})();
 new ResizeObserver(function(){ resizeCanvas(); }).observe(wrap);
 window.addEventListener("resize", resizeCanvas);
 $("verBadge").textContent = APP_VERSION + " ・ " + APP_VERSION_DATE;
