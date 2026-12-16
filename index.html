@@ -307,9 +307,9 @@
   <div class="sticky-head" id="stickyHead">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.11.0 ・ 2026-12-16</span>
+    <span class="ver" id="verBadge">v1.11.1 ・ 2026-12-16</span>
     <div class="filebox">
-      <label class="file-label" id="fileLabel"><span id="fileLabelText">📂 画像を開く（複数可）</span><input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
+      <label class="file-label" id="fileLabel"><span id="fileLabelText">📂 画像を開く（複数可）</span><input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp,image/x-ms-bmp" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
       <span class="addnotice" id="addNotice" role="status" hidden></span>
     </div>
@@ -529,7 +529,7 @@
       </div>
     </aside>
   </div>
-  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.11.0（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
+  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.11.1（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
 </div>
 
 <!-- v1.7.0 このツールについて：単一HTML内の埋め込みページ。測定状態は保持したまま表示／非表示を切り替える -->
@@ -537,16 +537,16 @@
   <div class="about-inner">
     <div class="about-head">
       <h2 id="aboutTitle">このツールについて</h2>
-      <span class="about-ver">v1.11.0 ・ 2026-12-16</span>
+      <span class="about-ver">v1.11.1 ・ 2026-12-16</span>
       <button type="button" class="about-back" id="aboutCloseBtnTop">← 測定画面に戻る</button>
     </div>
     <div class="about-body">
-      <p style="margin-top:10px">SEM断面画像から酸化皮膜の厚さを半自動で測るツール。基準線（母材端面）から皮膜側へ垂線を引き、各垂線では皮膜の始点と終点を決め、その距離を膜厚とする（途中の非連続部も含む。非連続部を除いて区間合計する方式も選択可）。処理はすべてこのブラウザの中で行い、外部送信はしない。</p>
+      <p style="margin-top:10px">SEM断面画像から酸化皮膜の厚さを半自動で測るツール。基準線（母材端面）から皮膜側へ垂線を引き、各垂線では皮膜の始点と終点を決め、その距離を膜厚とする（途中の非連続部も含む。非連続部を除いて区間合計する方式も選択可）。処理はすべてこのブラウザの中で行い、外部送信はしない。対応する画像形式は JPG / PNG / BMP で、BMPは無圧縮（BI_RGB）の8bit（パレット）／24bit／32bitに対応する。ブラウザ標準の画像読み込みでBMPが読めない環境では、内蔵のBMPデコーダで読み込む（圧縮形式など対応外のBMPは、理由を表示して読み込みを中止する）。読み込み後の情報帯の読み取り・実験条件・測定・保存は、形式によらず同じ流れになる。</p>
 
       <section aria-labelledby="aboutHowtoH">
         <h3 id="aboutHowtoH">使い方の概要</h3>
         <div class="about-steps">
-          <div class="about-step"><div class="n">手順 1</div><div class="t">画像とスケール</div><p>SEM画像を開く（複数可）。下部の情報帯から倍率・スケール実長・検出器・加速電圧・WDを読み取り、スケールバーを自動検出してµm換算する。ファイル名と突合できない場合は確認画面で内容を確認する。続けて実験条件ポップアップで条件を入力する（任意）。</p></div>
+          <div class="about-step"><div class="n">手順 1</div><div class="t">画像とスケール</div><p>SEM画像を開く（複数可、JPG / PNG / BMP）。下部の情報帯から倍率・スケール実長・検出器・加速電圧・WDを読み取り、スケールバーを自動検出してµm換算する。ファイル名と突合できない場合は確認画面で内容を確認する。続けて実験条件ポップアップで条件を入力する（任意）。</p></div>
           <div class="about-step"><div class="n">手順 2</div><div class="t">基準線（母材端面）</div><p>試料形状を確認する。板状は端面を2点クリックで直線確定。パイプ状は端面に沿って3点以上クリックし Enter で円弧フィット。自由はクリックで点を追加し Enter で確定する。</p></div>
           <div class="about-step"><div class="n">手順 3</div><div class="t">皮膜側を指定</div><p>基準線確定直後に測定モード（通常測定／膜厚頻度分布）と垂線間隔を選ぶ。続けて皮膜がある側を1点クリックすると、垂線と境界を自動検出する。</p></div>
           <div class="about-step"><div class="n">手順 4</div><div class="t">確認・修正と結果</div><p>検出結果を確認し、必要な点だけ手動で直す。結果の詳細とヒストグラムは画像の下に表示される。問題なければ「保存」からCSVと注釈PNGを書き出す。</p></div>
@@ -625,6 +625,8 @@
 
       <section class="changelog" aria-labelledby="aboutHistoryH">
         <h3 id="aboutHistoryH">変更履歴</h3>
+        <h4>v1.11.1（2026-12-16）</h4>
+        <p>BMP形式の画像に対応した。ファイル選択・ドラッグ＆ドロップ・フォルダごとドロップのいずれでも .bmp をJPG／PNGと同様に読み込める。ブラウザ標準の画像読み込みでBMPが読めない環境に備え、読み込みに失敗した場合は内蔵のBMPデコーダへフォールバックする（対応は無圧縮（BI_RGB）の8bit（パレット）／24bit／32bit、ボトムアップ／トップダウン両対応。SEM画像で想定される8bitグレースケールと24bitを含む）。圧縮形式など対応外のBMPは、理由が分かるエラーを表示する。読み込み後の情報帯の読み取り・実験条件ポップアップ・測定・保存は形式によらず共通で、保存ファイル名からは .bmp 拡張子を除いた元の名前を使う。CSVの既存列は不変。</p>
         <h4>v1.11.0（2026-12-16）</h4>
         <p>2点を直した。①膜厚0の垂線の復活：従来は事前にその垂線を選択しておく必要があり（狭間隔では足点の選択が難しい）、復活しても始点＝終点＝右クリック位置の長さ0区間を作るため見た目に何も起きず、重なった2点は掴みにくかった。事前選択なしで膜厚0の垂線の近く（垂線の線分への距離が画面上で一定以内）を右クリックしたら、最も近い膜厚0の垂線を復活させるようにした。復活時は始点を基準線（距離0）、終点を右クリック位置とする見える長さの区間を作り（基準線の反対側なら始点＝右クリック位置、終点＝距離0。基準線に近すぎる場合は最低10px程度の長さを持たせる）、始点・終点はその後ドラッグで調整できる。MacのCtrl+クリックでも、右クリック前のクリックで選択が変わって復活対象がずれないようにした。選択中の垂線が膜厚0の場合はツールバーに「この垂線を復活」ボタンも出す（右クリックが使えない環境の逃げ道）。案内文は「膜厚0の垂線を右クリックで復活」に更新し、復活はUndoで取り消せる。自動多区間方式の右クリック区間追加は従来どおり。②実験条件は読み込み時ポップアップで入れる：実機ではフォルダごとドロップしても条件が入らなかったため、推定に頼らず読み込み時に聞く形へ変更した。画像を読み込んだとき（ファイル選択／ファイル・フォルダのドラッグ＆ドロップのいずれでも）、読み込み→倍率確認（必要な場合のみ）→試料形状（初回のみ）→実験条件→基準線の順に表示し、モーダルは重ねない。複数枚を一度に読み込んだ場合はポップアップは1回だけで、材料・厚さ・酸化雰囲気・酸化時間・観察断面・備考を読み込んだ全画像の空欄項目へ適用する（入力済みの項目は上書きせず、観察視野番号は聞かずファイル名推定のまま）。追加読み込みのときも表示し、現在の画像の条件を引き継いで事前入力する。事前入力の優先順位はパス推定＞前画像からの引き継ぎ＞空欄で、形状は選択済み形状を表示のみとする。ボタンは「確定」と「スキップ（後で右パネルで入力）」で、Enterで確定、Escでスキップでき、入力は任意。右パネルの実験条件欄は従来どおり残し、画像ごとに後から直せる。ポップアップで入れた値は condition_source に manual（パス推定をそのまま確定した場合は path+manual）として記録される。「次回から表示しない」チェックを付け、設定としてこのブラウザに保存する（測定データは保存しない）。チェックした場合は右パネル入力のみになる（右パネルのチェックで再表示できる）。CSVの既存列は不変。</p>
         <h4>v1.10.1（2026-12-16）</h4>
@@ -814,7 +816,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.11.0";
+var APP_VERSION = "v1.11.1";
 var APP_VERSION_DATE = "2026-12-16";
 
 var S = {
@@ -1948,7 +1950,7 @@ function inferConditionFromPath(relPath, fileName){
   }) : [];
   var folders = segments.slice();
   if (folders.length && fileName && folders[folders.length - 1] === fileName) folders.pop();
-  else if (folders.length && /\.(jpe?g|png)$/i.test(folders[folders.length - 1])) folders.pop();
+  else if (folders.length && /\.(jpe?g|png|bmp)$/i.test(folders[folders.length - 1])) folders.pop();
   var atmosRe = /(\d+(?:\.\d+)?\s*%\s*[A-Za-z][A-Za-z0-9]*)/;
   var timeRe = /(?:^|[^A-Za-z0-9.])(\d+(?:\.\d+)?\s*(?:min|h|s|d))(?=$|[^A-Za-z0-9])/i;
   var thickRe = /(\d+(?:\.\d+)?\s*mm)(?=$|[^A-Za-z0-9])/i;
@@ -2368,6 +2370,104 @@ function hideAddNotice(){
   var el = $("addNotice");
   if (el) el.hidden = true;
 }
+/* ---- v1.11.1 BMP対応 ----
+   ファイル選択・ドラッグ＆ドロップ・フォルダ走査の画像判定に .bmp を含め、
+   JPG／PNGと同様に読み込む。ブラウザ標準の Image でBMPが読めない環境
+   （一部ブラウザはBMP非対応）に備え、Image読み込みが失敗したら自前の
+   BMPデコーダへフォールバックする。対応範囲は無圧縮（BI_RGB）の
+   8bit（パレット）／24bit／32bitで、ボトムアップ／トップダウン両対応
+   （SEM画像は8bitグレースケールか24bitが想定）。圧縮形式など対応外は
+   理由が分かるエラーを表示する。読み込み後の処理は形式によらず共通。 */
+function isBmpFile(f){
+  return /\.bmp$/i.test((f && f.name) || "") || (f && (f.type === "image/bmp" || f.type === "image/x-ms-bmp"));
+}
+function decodeBmpToCanvas(file){
+  var readBuf;
+  if (file.arrayBuffer) readBuf = file.arrayBuffer();
+  else readBuf = new Promise(function(resolve, reject){
+    var r = new FileReader();
+    r.onload = function(){ resolve(r.result); };
+    r.onerror = function(){ reject(new Error("ファイルを読み取れませんでした。")); };
+    r.readAsArrayBuffer(file);
+  });
+  return readBuf.then(function(buf){ return bmpBufferToCanvas(buf); });
+}
+function bmpBufferToCanvas(buf){
+  function fail(msg){ throw new Error(msg); }
+  if (!buf || buf.byteLength < 54) fail("ファイルが小さすぎてBMPとして読めませんでした。");
+  var dv = new DataView(buf);
+  if (dv.getUint8(0) !== 0x42 || dv.getUint8(1) !== 0x4D) fail("BMP形式（BMヘッダー）ではありませんでした。");
+  var dataOff = dv.getUint32(10, true);
+  var dibSize = dv.getUint32(14, true);
+  var width, height, bpp, compression = 0, colorsUsed = 0, paletteEntry = 4, topDown = false;
+  if (dibSize === 12){ // BITMAPCOREHEADER（圧縮なし、パレットは3バイト／色）
+    width = dv.getUint16(18, true); height = dv.getUint16(20, true);
+    bpp = dv.getUint16(24, true); paletteEntry = 3;
+  } else if (dibSize >= 40){ // BITMAPINFOHEADER 以降
+    width = dv.getInt32(18, true);
+    var hRaw = dv.getInt32(22, true);
+    topDown = hRaw < 0; height = Math.abs(hRaw);
+    bpp = dv.getUint16(28, true);
+    compression = dv.getUint32(30, true);
+    colorsUsed = dv.getUint32(46, true);
+  } else {
+    fail("対応していないBMPヘッダーです（DIBヘッダーサイズ " + dibSize + "）。");
+  }
+  if (!(width > 0) || !(height > 0)) fail("BMPの画像サイズが不正です（" + width + "×" + height + "）。");
+  if (width > 20000 || height > 20000 || width * height > 80000000) fail("BMPの画像サイズが大きすぎます（" + width + "×" + height + "）。");
+  if (compression !== 0) fail("圧縮形式のBMPには対応していません（圧縮形式コード " + compression + "）。無圧縮（BI_RGB）のBMPで保存し直してください。");
+  if (bpp !== 8 && bpp !== 24 && bpp !== 32) fail(bpp + "bitのBMPには対応していません（対応は無圧縮の8bit／24bit／32bitです）。");
+  var palette = null;
+  if (bpp === 8){
+    var palCount = colorsUsed > 0 ? Math.min(colorsUsed, 256) : 256;
+    var palOff = 14 + dibSize;
+    palette = new Uint8Array(256 * 3);
+    for (var pi = 0; pi < 256; pi++){
+      var po = palOff + pi * paletteEntry;
+      if (pi < palCount && po + 2 < buf.byteLength){
+        palette[pi*3] = dv.getUint8(po + 2); palette[pi*3 + 1] = dv.getUint8(po + 1); palette[pi*3 + 2] = dv.getUint8(po);
+      } else { // パレットが無い／足りない分はグレースケールとして扱う
+        palette[pi*3] = pi; palette[pi*3 + 1] = pi; palette[pi*3 + 2] = pi;
+      }
+    }
+  }
+  if (!dataOff) dataOff = 14 + dibSize + (bpp === 8 ? (colorsUsed > 0 ? Math.min(colorsUsed, 256) : 256) * paletteEntry : 0);
+  var stride = Math.floor((bpp * width + 31) / 32) * 4; // 各行は4バイト境界に整列
+  if (dataOff + stride * height > buf.byteLength) fail("BMPの画素データが途中で切れています。");
+  var bytes = new Uint8Array(buf);
+  var cv = document.createElement("canvas");
+  cv.width = width; cv.height = height;
+  var ctx = cv.getContext("2d");
+  var img = ctx.createImageData(width, height);
+  var px = img.data;
+  for (var y = 0; y < height; y++){
+    var srcY = topDown ? y : (height - 1 - y);
+    var rowOff = dataOff + srcY * stride;
+    var dstOff = y * width * 4;
+    var x, o;
+    if (bpp === 8){
+      for (x = 0; x < width; x++){
+        var idx = bytes[rowOff + x];
+        o = dstOff + x * 4;
+        px[o] = palette[idx*3]; px[o + 1] = palette[idx*3 + 1]; px[o + 2] = palette[idx*3 + 2]; px[o + 3] = 255;
+      }
+    } else if (bpp === 24){
+      for (x = 0; x < width; x++){
+        var so = rowOff + x * 3;
+        o = dstOff + x * 4;
+        px[o] = bytes[so + 2]; px[o + 1] = bytes[so + 1]; px[o + 2] = bytes[so]; px[o + 3] = 255;
+      }
+    } else { // 32bit：アルファは無視して不透明にする（0のままのBMPで真っ黒になるのを防ぐ）
+      for (x = 0; x < width; x++){
+        var so32 = rowOff + x * 4;
+        o = dstOff + x * 4;
+        px[o] = bytes[so32 + 2]; px[o + 1] = bytes[so32 + 1]; px[o + 2] = bytes[so32]; px[o + 3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
 function loadFiles(files){
   // v1.10.1: {file, relPath} 形式も受ける。相対パスを File オブジェクトへの付加
   // プロパティで運ぶと環境によって失われるおそれがあるため、ラッパーで確実に渡す。
@@ -2393,8 +2493,16 @@ function loadFiles(files){
         img.onload = function(){ URL.revokeObjectURL(url); processImage(img, file.name, item.relPath || ""); addedNames.push(file.name); res(); };
         img.onerror = function(){
           URL.revokeObjectURL(url);
-          setScaleAlert("err", "画像を読み込めませんでした：" + file.name, "対応形式は .jpg / .png です。");
-          res();
+          // v1.11.1：ブラウザ標準で読めないBMPは自前デコーダで読み込む
+          decodeBmpToCanvas(file).then(function(cv){
+            processImage(cv, file.name, item.relPath || "");
+            addedNames.push(file.name);
+            res();
+          }).catch(function(err){
+            var reason = (isBmpFile(file) && err && err.message) ? err.message : "対応形式は .jpg / .png / .bmp です。";
+            setScaleAlert("err", "画像を読み込めませんでした：" + file.name, reason);
+            res();
+          });
         };
         img.src = url;
       });
@@ -2608,7 +2716,7 @@ function processImage(img, name, relPath){
   var mergedCond = mergeConditionForNewImage(S.condition, S.conditionSource, relPath || "", name);
   S.fileName = name;
   S.stem = name.replace(/\.[^.]+$/, "");
-  S.imgW = img.naturalWidth; S.imgH = img.naturalHeight;
+  S.imgW = img.naturalWidth || img.width; S.imgH = img.naturalHeight || img.height; // BMPデコーダ経由ではcanvasが渡る
   // グレースケール化（OpenCV COLOR_BGR2GRAY 相当: 0.299R+0.587G+0.114B）
   var tmp = document.createElement("canvas");
   tmp.width = S.imgW; tmp.height = S.imgH;
@@ -4918,7 +5026,7 @@ function droppedFiles(ev){
    - entry 走査が全滅した場合は dataTransfer.files へフォールバックする。
    相対パスは実験条件の推定と条件欄の推定元表示にだけ使い、CSV等には記録しない。 */
 function isImageFile(f){
-  return /\.(jpe?g|png)$/i.test((f && f.name) || "") || (f && (f.type === "image/jpeg" || f.type === "image/png"));
+  return /\.(jpe?g|png|bmp)$/i.test((f && f.name) || "") || (f && (f.type === "image/jpeg" || f.type === "image/png" || f.type === "image/bmp" || f.type === "image/x-ms-bmp"));
 }
 function traverseEntry(entry, parentPath, inDirectory){
   return new Promise(function(resolve){
