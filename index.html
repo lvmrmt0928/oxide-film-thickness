@@ -248,6 +248,13 @@
   .done-list .ok{color:var(--green);font-weight:700}
   .done-list .ng{color:var(--red);font-weight:700}
   .subh{font-size:12.5px;font-weight:800;margin:12px 0 6px}
+  /* ---- v1.9.0 倍率・スケール確認モーダル ---- */
+  .band-crop-wrap{background:#000;border-radius:9px;padding:6px;margin-bottom:10px}
+  .band-crop-wrap[hidden]{display:none}
+  .band-crop-wrap canvas{display:block;width:100%;height:auto;background:#000;border-radius:4px}
+  .band-crop-wrap .hint{color:#b9c8c2 !important}
+  .band-compare{border:1px solid var(--line);border-radius:9px;background:var(--panel2);padding:9px 11px}
+  #bandConfirmModal{z-index:65}
   footer.app-footer{padding:10px 16px calc(14px + max(env(safe-area-inset-bottom, 0px), 0px));font-size:12px;color:var(--ink2);max-width:1560px;margin:0 auto;width:100%;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--line)}
   .app-footer .foot-left{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   @media (max-width:640px){ .app-footer .foot-left{white-space:normal} }
@@ -290,7 +297,7 @@
   <div class="sticky-head" id="stickyHead">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.8.0 ・ 2026-12-16</span>
+    <span class="ver" id="verBadge">v1.9.0 ・ 2026-12-16</span>
     <div class="filebox">
       <label class="file-label" id="fileLabel"><span id="fileLabelText">📂 画像を開く（複数可）</span><input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -329,7 +336,7 @@
         <canvas id="view"></canvas>
         <div class="empty" id="emptyState">
           <div class="big">ここにSEM断面画像をドロップ</div>
-          <p>読み込むと、下部の黒帯（情報帯）からスケールバーを自動検出し、µm換算を行います。そのあと基準線をクリックで指定します。</p>
+          <p>読み込むと、下部の黒帯（情報帯）から倍率・スケール実長・撮影条件を読み取り、スケールバーを自動検出してµm換算を行います。ファイル名と突合できない場合は確認画面が出ます。そのあと基準線をクリックで指定します。</p>
         </div>
         <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 始点・終点をドラッグで調整 ／ 膜厚0の垂線は選択して右クリックで復活 ／ 点を選択して Delete で区間削除 ／ Ctrl+Z で元に戻す</div>
         <div class="scale-chip-wrap" id="scaleChipWrap" hidden>
@@ -423,7 +430,11 @@
         <div class="acc-body">
         <div id="scaleAlert"></div>
         <dl class="kv">
-          <dt>倍率（ファイル名から）</dt><dd class="mono" id="kvMag">—</dd>
+          <dt>倍率</dt><dd class="mono" id="kvMag">—</dd>
+          <dt>検出器</dt><dd class="mono" id="kvDetector">—</dd>
+          <dt>加速電圧</dt><dd class="mono" id="kvAccel">—</dd>
+          <dt>WD</dt><dd class="mono" id="kvWd">—</dd>
+          <dt>スケールの出所</dt><dd id="kvScaleSource">—</dd>
           <dt>画像サイズ</dt><dd class="mono" id="kvSize">—</dd>
           <dt>情報帯の上端</dt><dd class="mono" id="kvBand">—</dd>
           <dt>換算</dt><dd class="mono" id="kvConv">—</dd>
@@ -431,7 +442,7 @@
         <div style="height:10px"></div>
         <div class="row2">
           <div class="field" style="margin:0"><label for="barPxInput">スケールバー長（px）</label><input type="number" id="barPxInput" min="1" step="1" placeholder="自動検出値"><div class="hint">検出できない場合は手動入力</div></div>
-          <div class="field" style="margin:0"><label for="barUmInput">スケールバーの実長（µm）</label><input type="number" id="barUmInput" min="0" step="any" placeholder="例：100"><div class="hint">画像下部の表示値</div></div>
+          <div class="field" style="margin:0"><label for="barUmInput">スケールバーの実長（µm）</label><input type="number" id="barUmInput" min="0" step="any" placeholder="例：100"><div class="hint">情報帯の読み取り値（手動修正可）</div></div>
         </div>
         <button class="btn" id="applyScaleBtn" disabled style="margin-top:10px">スケールを適用</button>
         </div>
@@ -480,14 +491,14 @@
           <li><b>点の削除：</b>消したい境界点を選択して <kbd>Delete</kbd>／<kbd>Backspace</kbd> を押すか、ツールバーの削除ボタン（始点〜終点方式では「選択中の区間を削除」、自動多区間方式では「選択中の点を削除」）を押してください。始点〜終点方式ではその垂線の区間全体が消えて膜厚0になり、自動多区間方式ではその点だけが消えて残りの点で区間と膜厚が再計算されます（点を全部消した垂線は膜厚0・区間なし）。基準線上の足点は削除できません。誤って消した場合は <kbd>Ctrl</kbd>＋<kbd>Z</kbd>（Macは <kbd>Cmd</kbd>＋<kbd>Z</kbd>）または「元に戻す」ボタンで、直前の削除・移動・追加を取り消せます（履歴は最大50件）。</li>
           <li><kbd>Esc</kbd>で選択解除。<b>トラックパッド：</b>二本指スクロールは画面移動（パン）で、拡大縮小はしません。ピンチ操作（または <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイール）だけが段階ズーム（1.25倍刻み、アニメーションなし）です。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を押して「スクロール：ズーム」に切り替えてください。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも画面を移動できます。拡大中も画像は表示枠から完全に出ていかず、画像端で止まります。</li>
           <li><b>スケールバー確認：</b>画面右上の小さなチップ（例「スケールバー 53px = 10µm」）が常時表示です。チップをクリックしたときだけ情報帯の拡大図（検出枠つき）が小さく表示され、×ボタンや再クリックで閉じられます。チップ自体はツールバーの「スケール表示」ボタンで表示／非表示を切り替えられます。</li>
-          <li><b>スケールについて：</b>スケールは読み込み時に自動検出され、確定すればそのまま基準線の手順へ進みます（「スケール確認」という手順はありません）。自動検出できなかった場合に限り、上部に案内が出ます。その場合は右パネル「スケール換算」でバーの長さ（px）と実長（µm）を入力し「スケールを適用」を押してください。検出結果の確認・手動修正は、右パネルのスケール換算とチップ表示でいつでも行えます。</li>
+          <li><b>スケールについて：</b>読み込み時に、画像下部の情報帯（黒帯）から倍率・スケール実長・検出器・加速電圧・WDを読み取り、スケールバーの長さ（px）も自動検出します。ファイル名の倍率と情報帯の倍率が一致し、実長も参照値と合えば、そのまま基準線の手順へ進みます。突合できない場合（ファイル名に倍率がない／倍率が一致しない／実長が参照値と違う／情報帯が読めない）は「この倍率であってますか？」の確認画面が出るので、情報帯の拡大図と読み取り値を確認し、必要なら直して確定してください（「後で右パネルで入力」で閉じ、右パネル「スケール換算」で直すこともできます）。同じ組み合わせはセッション中は再確認しません。読み取った撮影条件とスケールの出所は右パネル「スケール換算」に表示され、CSV末尾列と注釈画像に記録されます。</li>
           <li><b>最初からやり直し：</b>ツールバーの「最初からやり直し」は、画像を読み込んでいればどの手順でも押せます。押すと現在の画像の測定（基準線・検出結果・手動修正）だけが消え、基準線の手順からやり直せます。読み込んだ画像とスケール・形状設定は保持されます。</li>
         </ul>
         </div>
       </div>
     </aside>
   </div>
-  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.8.0（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
+  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.9.0（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
 </div>
 
 <!-- v1.7.0 このツールについて：単一HTML内の埋め込みページ。測定状態は保持したまま表示／非表示を切り替える -->
@@ -495,7 +506,7 @@
   <div class="about-inner">
     <div class="about-head">
       <h2 id="aboutTitle">このツールについて</h2>
-      <span class="about-ver">v1.8.0 ・ 2026-12-16</span>
+      <span class="about-ver">v1.9.0 ・ 2026-12-16</span>
       <button type="button" class="about-back" id="aboutCloseBtnTop">← 測定画面に戻る</button>
     </div>
     <div class="about-body">
@@ -504,12 +515,25 @@
       <section aria-labelledby="aboutHowtoH">
         <h3 id="aboutHowtoH">使い方の概要</h3>
         <div class="about-steps">
-          <div class="about-step"><div class="n">手順 1</div><div class="t">画像とスケール</div><p>SEM画像を開く（複数可）。下部の情報帯からスケールバーを自動検出し、µm換算する。検出できない場合のみ右パネル「スケール換算」で手動入力する。</p></div>
+          <div class="about-step"><div class="n">手順 1</div><div class="t">画像とスケール</div><p>SEM画像を開く（複数可）。下部の情報帯から倍率・スケール実長・検出器・加速電圧・WDを読み取り、スケールバーを自動検出してµm換算する。ファイル名と突合できない場合は確認画面で内容を確認する。</p></div>
           <div class="about-step"><div class="n">手順 2</div><div class="t">基準線（母材端面）</div><p>試料形状を確認する。板状は端面を2点クリックで直線確定。パイプ状は端面に沿って3点以上クリックし Enter で円弧フィット。自由はクリックで点を追加し Enter で確定する。</p></div>
           <div class="about-step"><div class="n">手順 3</div><div class="t">皮膜側を指定</div><p>基準線確定直後に測定モード（通常測定／膜厚頻度分布）と垂線間隔を選ぶ。続けて皮膜がある側を1点クリックすると、垂線と境界を自動検出する。</p></div>
           <div class="about-step"><div class="n">手順 4</div><div class="t">確認・修正と結果</div><p>検出結果を確認し、必要な点だけ手動で直す。結果の詳細とヒストグラムは画像の下に表示される。問題なければ「保存」からCSVと注釈PNGを書き出す。</p></div>
         </div>
         <p>形状・パイプ外径・測定モード・測定パラメータは全画像で共通の設定として引き継がれる。2枚目以降は形状確認画面を出さない。複数画像では「次の画像へ」で進み、戻る場合は右の「読み込み画像」から選択する。</p>
+      </section>
+
+      <section aria-labelledby="aboutBandH">
+        <h3 id="aboutBandH">情報帯の読み取りと突合（v1.9.0）</h3>
+        <p>SEM画像の下部にある黒帯（情報帯）から、倍率（例：X500）、スケールバーの実長（例：10µm）、検出器（例：COMPO）、加速電圧（例：15.0kV）、WD（例：10.3mm）を読み取る。読み取りはAIや外部ライブラリを使わず、文字の形のテンプレート照合（決定的な画像処理）で行う。情報帯の左端にある NONE は無視し、記録もしない。ファイル名に倍率が入っていない画像でも、情報帯から倍率と実長が取れればスケールが確定する。</p>
+        <ul>
+          <li><b>突合できる場合：</b>ファイル名の倍率と情報帯の倍率が一致し、情報帯のスケール実長がその倍率の参照値と一致する場合（参照値が登録されていない倍率では、倍率同士が一致すればよい）は、確認画面を出さずに進む。スケール実長は情報帯の値を採用する。</li>
+          <li><b>突合できない場合：</b>ファイル名に倍率がない、倍率が一致しない、実長が参照値と違う、情報帯が読めない、読み取りの確信度が低い、のいずれかでは「この倍率であってますか？」の確認画面を表示する。情報帯の拡大図と、倍率・スケール実長・検出器・加速電圧・WDの読み取り値（編集可能）を表示し、ファイル名側の値と食い違う場合は両方を示す。初期値は情報帯側とする。スケール実長が空のままでは確定できず、「後で右パネルで入力」で未確定のまま進むこともできる。</li>
+          <li><b>再確認の省略：</b>同じ組み合わせ（ファイル名の倍率・情報帯の倍率・スケール実長）を一度確認したら、そのセッション中は同じ組み合わせで確認画面を再表示しない。複数枚読み込んでも毎回聞かれない。</li>
+          <li><b>ファイル名の倍率：</b>x500 / X500 / ×500 / 500x の表記ゆれを読む。区切り文字か端に接する場合のみ倍率とみなし、試料名の中の偶然の一致は避ける。</li>
+          <li><b>記録：</b>読み取った撮影条件は画像ごとに保持し、測定CSVの末尾列（<span class="mono">sem_magnification</span>、<span class="mono">sem_detector</span>、<span class="mono">sem_accel_voltage_kv</span>、<span class="mono">sem_wd_mm</span>、<span class="mono">sem_scale_bar_um</span>、<span class="mono">scale_source</span>）と注釈PNGに記録する。既存のCSV列は変えていない。<span class="mono">scale_source</span> はスケール実長の出所（band＝情報帯、filename＝ファイル名の倍率の参照値、manual＝手動入力、band+filename＝情報帯とファイル名が一致）を示す。右パネル「スケール換算」でも撮影条件と出所を確認・修正できる。</li>
+          <li><b>読めない場合：</b>別のSEM機種やフォント、情報帯が切り取られた画像では読めないことがある。その場合は確認画面か右パネルで手動入力すれば測定できる。確信度の低い読み取りは黙って確定させず、確認画面に回す。</li>
+        </ul>
       </section>
 
       <section aria-labelledby="aboutDetectH">
@@ -539,7 +563,7 @@
           <li><b>点の削除：</b>境界点を選択して <kbd>Delete</kbd>／<kbd>Backspace</kbd>、または削除ボタン（始点〜終点方式では「選択中の区間を削除」、自動多区間方式では「選択中の点を削除」）。始点〜終点方式ではその垂線の区間全体が消えて膜厚0になり、自動多区間方式ではその点だけが消えて残りの点で区間・膜厚・統計・ヒストグラムを再計算する。全点削除時は膜厚0・区間数0としてCSVにも記録される。</li>
           <li><b>元に戻す：</b><kbd>Ctrl</kbd>＋<kbd>Z</kbd>（Macは <kbd>Cmd</kbd>＋<kbd>Z</kbd>）または「元に戻す」ボタンで、直前の削除・移動・追加を取り消せる。履歴は最大50件。<kbd>U</kbd> は手順2で1点戻す。<kbd>Esc</kbd> で選択解除。</li>
           <li><b>表示の移動・拡大：</b>二本指スクロールは画面移動（パン）、ピンチまたは <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイールは段階ズーム（1.25倍刻み）。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも移動できる。拡大中も画像は表示枠から完全に出ていかず、画像端で止まる。画像ファイルは画面のどこへドロップしても読み込め、初回は試料形状確認が出る（追加ドロップでは出ない）。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を「スクロール：ズーム」に切り替える。</li>
-          <li><b>スケールバー確認：</b>画面右上のチップ（例「スケールバー 53px = 10µm」）をクリックすると情報帯の拡大図が表示される。ツールバーの「スケール表示」でチップ自体の表示／非表示を切り替える。</li>
+          <li><b>スケールバー確認：</b>画面右上のチップ（例「スケールバー 53px = 10µm」）をクリックすると情報帯の拡大図が表示される。ツールバーの「スケール表示」でチップ自体の表示／非表示を切り替える。倍率・検出器・加速電圧・WD・スケールの出所は右パネル「スケール換算」に表示される。</li>
           <li><b>表と画像の連動：</b>測定結果の表の行をクリックすると、画像側でもその垂線が選択される。</li>
           <li><b>最初からやり直し：</b>画像を読み込んでいればどの手順でも押せる。現在の画像の測定（基準線・検出結果・手動修正）だけを消し、画像・スケール・形状設定は保持する。</li>
         </ul>
@@ -550,7 +574,7 @@
         <ul>
           <li><b>保存されるもの（このブラウザの localStorage）：</b>試料形状、パイプ外径、測定モード、検出方式など設定のみ。次の画像・次回起動でも使うために保持する。</li>
           <li><b>保存されないもの：</b>測定データ、読み込んだ画像そのもの。ページを閉じると測定状態は残らない。必要な結果は「保存」から書き出す。</li>
-          <li><b>保存で書き出すもの：</b>測定CSV、注釈PNG。膜厚頻度分布モードではヒストグラムCSVとヒストグラム画像PNGも選べる。保存先フォルダを選び、保存するものをチェックで選ぶ（初期状態は全てON）。複数画像では対象を「この画像のみ／測定済みの全画像」から選べる。</li>
+          <li><b>保存で書き出すもの：</b>測定CSV（情報帯から読み取った撮影条件とスケールの出所を末尾列に含む）、注釈PNG（撮影条件の行を含む）。膜厚頻度分布モードではヒストグラムCSVとヒストグラム画像PNGも選べる。保存先フォルダを選び、保存するものをチェックで選ぶ（初期状態は全てON）。複数画像では対象を「この画像のみ／測定済みの全画像」から選べる。</li>
           <li><b>外部送信：</b>なし。画像はこのブラウザの中だけで処理し、サーバーへ送信・保存されることはない。</li>
         </ul>
         <p>バージョンはCSVと注釈画像にも記録される。</p>
@@ -558,6 +582,8 @@
 
       <section class="changelog" aria-labelledby="aboutHistoryH">
         <h3 id="aboutHistoryH">変更履歴</h3>
+        <h4>v1.9.0（2026-12-16）</h4>
+        <p>スケールの決め方を、ファイル名の倍率→参照表で実長を当てる方式から、画像下部の情報帯（黒帯）から直接読み取る方式に変更した。情報帯の白文字を二値化して文字ごとに分割し、12×16グリッドに正規化してテンプレート照合する決定的なOCRで、倍率・スケール実長・検出器・加速電圧・WDを読み取る（AI・外部ライブラリ不使用、単一HTMLのまま）。左端の NONE は無視して記録しない。ファイル名の倍率解析も x500 / X500 / ×500 / 500x の表記ゆれに対応した（区切り文字か端に接する場合のみ）。ファイル名の倍率と情報帯の倍率が一致し、実長も参照値と合う場合は確認なしで進み、スケール実長は情報帯の値を採用する。突合できない場合（ファイル名に倍率なし／倍率不一致／実長が参照値と不一致／情報帯が読めない／確信度が低い）は「この倍率であってますか？」の確認ポップアップを表示し、情報帯の拡大図と読み取り値（編集可能、初期値は情報帯側、食い違う場合は両方を表示）を確認してから進む。スケール実長が空なら確定できず、「後で右パネルで入力」で未確定のまま進む逃げ道もある。同じ組み合わせ（ファイル名倍率・情報帯倍率・スケール実長）を一度確認したらセッション中は再表示しない。追加読み込みでも確認が必要な画像では表示し、流れは読み込み→情報帯OCR→（必要なら確認）→形状確認（初回のみ）→基準線とした。取得した撮影条件は画像ごとに保持し、右パネル「スケール換算」に表示、測定CSVの末尾に sem_magnification / sem_detector / sem_accel_voltage_kv / sem_wd_mm / sem_scale_bar_um / scale_source（band / filename / manual / band+filename）の列を追加し（既存列は不変）、注釈PNGにも撮影条件の行を追加した。</p>
         <h4>v1.8.0（2026-12-16）</h4>
         <p>検出方式の既定を「始点〜終点（非連続部を含む）」に変更した。各垂線では皮膜の始点と終点の2点だけを持ち、途中で皮膜が途切れている部分も膜厚に含める（試料の断面を見ているため、断面の奥／手前方向では酸化皮膜は連続していると考えてよいため）。始点は基準線に最も近い皮膜の端（接していれば距離0、離れた島だけの場合は島の手前端で、基準線から島までの距離は含めない）、終点は最も遠い皮膜の端とする。検出は従来の自動多区間分類（母材輝度基準のヒステリシス分類 Δ、最小区間長によるノイズ島の除外、勾配最大点での境界精密化、連続性補正）を再利用し、最小ギャップ長はこの方式では使わない（パラメータ欄は方式に応じて無効表示になる。値は保持される）。手動修正は始点・終点のドラッグ／クリック／矢印キーで、交差したら距離順に並べ替える。Delete／「選択中の区間を削除」でその垂線の区間全体を削除して膜厚0にでき、膜厚0の垂線は選択して右クリックで始点・終点を置いて復活できる。右クリックの区間追加はこの方式では行わない。従来の自動多区間方式は「自動多区間（非連続部を除く）」として選択肢に残し、単一境界の2方式も従来どおり選択できる。選択した方式は全画像共通の設定として引き継ぎ、設定としてこのブラウザにも保存する（旧版では方式を保存していなかったため、初回は新既定の始点〜終点方式で始まる）。CSVの列構成は不変で、方式は <span class="mono">detection_method</span> 列に substrate-side-span と記録され、<span class="mono">n_segments</span>=1・<span class="mono">segments_px</span> は「始点-終点」になる。</p>
         <h4>v1.7.1（2026-12-16）</h4>
@@ -591,6 +617,32 @@
       </section>
     </div>
     <div class="about-foot"><button type="button" class="about-back" id="aboutCloseBtnBottom">測定画面に戻る</button></div>
+  </div>
+</div>
+
+<!-- v1.9.0 倍率・スケール確認モーダル：ファイル名と情報帯を突合できない場合に提示する -->
+<div class="modal-overlay" id="bandConfirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="bandConfirmTitle">
+  <div class="modal">
+    <button type="button" class="modal-x" id="bandConfirmClose" aria-label="閉じる（後で右パネルで入力）">×</button>
+    <h2 id="bandConfirmTitle">この倍率であってますか？</h2>
+    <p class="steps-line" id="bandConfirmReason">情報帯から読み取った内容を確認</p>
+    <div class="band-crop-wrap" id="bandCropWrap">
+      <canvas id="bandCropCanvas" width="1040" height="60" aria-label="情報帯の拡大画像"></canvas>
+      <div class="hint" style="font-size:11px;color:var(--ink3);margin-top:3px">画像下部の情報帯の拡大図です。シアンの枠がスケールバーの検出位置です。</div>
+    </div>
+    <dl class="kv band-compare" id="bandCompare"></dl>
+    <div class="row2" style="margin-top:10px">
+      <div class="field"><label for="bandMagInput">倍率</label><input type="text" id="bandMagInput" placeholder="例：x500" autocomplete="off"><div class="hint">情報帯の読み取り値が初期値です</div></div>
+      <div class="field"><label for="bandScaleInput">スケールバーの実長（µm）</label><input type="number" id="bandScaleInput" min="0" step="any" placeholder="例：10"><div class="hint" id="bandScaleHint">情報帯の表示値が初期値です</div></div>
+      <div class="field"><label for="bandDetectorInput">検出器</label><input type="text" id="bandDetectorInput" placeholder="例：COMPO" autocomplete="off"></div>
+      <div class="field"><label for="bandAccelInput">加速電圧（kV）</label><input type="number" id="bandAccelInput" min="0" step="any" placeholder="例：15.0"></div>
+      <div class="field"><label for="bandWdInput">WD（mm）</label><input type="number" id="bandWdInput" min="0" step="any" placeholder="例：10.3"></div>
+    </div>
+    <p class="hint" style="font-size:11px;color:var(--ink3);margin:2px 0 0">読み取りが違う場合は欄を直して確定してください。確定した内容はCSVと注釈画像に記録されます。同じ組み合わせ（ファイル名の倍率・情報帯の倍率・スケール実長）は、このセッション中は再確認しません。</p>
+    <div class="modal-btns">
+      <button type="button" class="btn" id="bandConfirmLater">後で右パネルで入力</button>
+      <button type="button" class="btn primary" id="bandConfirmOk">この内容で確定</button>
+    </div>
   </div>
 </div>
 
@@ -689,7 +741,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.8.0";
+var APP_VERSION = "v1.9.0";
 var APP_VERSION_DATE = "2026-12-16";
 
 var S = {
@@ -699,7 +751,10 @@ var S = {
   gray: null, grayW: 0, grayH: 0, // 黒帯を除いたグレースケール
   grayCanvas: null,    // 表示用グレースケールcanvas
   fullCanvas: null,    // 黒帯を含む全体のグレースケールcanvas（注釈PNG用）
-  magnification: "unknown",
+  magnification: "unknown", // 有効な倍率（情報帯優先、なければファイル名）
+  filenameMag: "unknown",   // ファイル名から読んだ倍率（突合用）
+  sem: null,                // v1.9.0 情報帯から読み取った撮影条件（画像ごとに保持）
+  scaleSource: "",          // band | filename | manual | band+filename
   barPx: 0, barUm: null, umPerPx: 0, scaleOk: false, barDetected: false,
   barBBox: null,       // スケールバー検出位置 {x,y,w,h}（全体画像座標）
   shape: "plate",      // plate | pipe | free
@@ -1261,10 +1316,510 @@ function detectScaleBar(bandTop){
   }
   return { px: best, bbox: bestBox };
 }
-function parseMagnification(name){
-  var m = /x(\d+)/.exec(name);
-  return m ? "x" + m[1] : "unknown";
+/* OCR-START v1.9.0 情報帯OCR（決定的テンプレート照合。AI・外部ライブラリ不使用）
+   この区間は DOM に依存しない純粋関数のみ（検証時に切り出して実行できる）。 */
+/* テンプレート: 12x16グリッド、1行=12bit=16進3桁、16行分を連結。
+   実サンプル（261124_01_BE_x500.jpg の情報帯）から抽出した文字と、
+   不足分を Liberation Sans Bold で生成した文字。値が配列の文字は異体字テンプレート
+   （実機フォントと汎用フォントの両方に対応するため）。 */
+var OCR_TEMPLATES = {
+  "N":["e03f03f03f83f83dc3ce3c63c73c33c3bc1fc0fc0fc07c03",
+       "f03f03f83f83dc3fc3ee3ef3e73e7be3be3fe1fe0fe0fe07"],
+  "O":["1f03f870c606e07c07c03c03c03c07c07e0660670c1f80f0",
+       "0f03fc7fef0ee07e07c07c07c07e07e07e07f0e7fc3fc0f0"],
+  "E":["ffeffee00e00e00e00ffcffeffce00e00e00e00e00ffffff",
+       "ffffffffee00e00e00ffeffeffce00e00e00e00fffffffff"],
+  "C":["1f83fc70ee07e07c06c00c00c00c02c03e07e0770e3fc0f8",
+       "0f07fe7fef0fe07e00c00c00c00c00e00e07f077fe3fe0f0"],
+  "M":["e07e07e07f0ff0ff0ff0bd9bd9bdbbcf3cf3cf3c63c63c63",
+       "f0ff0ff0ff0ff0ff9ff9ff9ff9fe97ef7ef7ef7ef7e67e67"],
+  "P":["ffcffee07c03c03c03c03c0fffeffce00c00c00c00c00c00",
+       "ff0ffeffee0fe07e07e07e0fffeffcff0e00e00e00e00e00"],
+  "1":["00f01f7fffff01f01f01f01f01f01f01f01f01f01f01f01f",
+       "0f03f07f0ef0cf00f00f00f00f00f00f00f00f0fffffffff"],
+  "5":["7ff7ff7006006006f87fe707007007007e07e0770e7fe0f0",
+       "7fe7fe7fc7007006707fc7fe79e00f007607e0e7fe3fc0f0"],
+  "0":["1f83fc70e707e07e07e07e07e07e07e0770770e79e3fc0f0",
+       "0f03fc7fe78f70f70ff07f07f0770770f70f78f7fe3fc070"],
+  "k":["e00e00e00e00e00e00e0ce3cef0ff0ff8f98e1ce0ee07e03",
+       "f00f00f00f00f0ff1ef3cf78ff0ff0ff8f38f3cf1ef0ff0f"],
+  "V":["c03c03e0360760670630e30c19c1981980f80f00f0060060",
+       "e07e07e07f0f70e70e30c39c39c39c1f81f81f80f00f00f0"],
+  "X":["60760630e39c1dc1f80f00700700f81d839c30e70e607e03",
+       "e0770e70e39c3fc1f80f00f00f81f83fc39c70e70ee07e07"],
+  "x":"e0670e71e79c3fc1f81f00f00f01f83f83bc79e70e60ee07",
+  "W":["c61c63c63c734736536d26d269679e79e38e38e30e30c30c",
+       "c63c73c73cf36f36f26f66f66d669669e79e79e39c39c39c"],
+  "D":["ff0ffcc1ec0ec06c07c03c03c03c03c07c06c0ec1effcff0",
+       "fe0ffcffee0fe07e07e07e07e07e07e07e0fe0fffeffcff0"],
+  "3":["0f87fe70fe07e0700703e07e03e00f007e07e07e0f7fe0f0",
+       "0f03fe7fe70f60f00f01e0fc0fc01e00f607f0f7ff7fe0f8"],
+  "m":["18cddefffe73e63c63c63c63c63c63c63c63c63c63c63c63",
+       "d86deefffef7ef3c73c63c63c63c63c63c63c63c63c63c63"],
+  "µ":["08318318718718638630630c30c30871c7ff6c6c00c00c00",
+       "f07f07f07f07f07f07f0ff0ff0ffffffff67f00f00f00f00"],
+  "u":"f0ff0ff0ff0ff0ff0ff0ff0ff0ff0ff0ff0ff9f7f77e73c7",
+  "n":"f1cf7effef9ff8ff0ff07f07f07f07f07f07f07f07f07f07",
+  "2":["3fc7fe7fef0f70f00f01e03e07c0f81e07c0780fffffffff",
+       "0f03fe7fe78f60f00f01e03e07c0f81e03c0780fffffffff"],
+  "4":["03c07c07c0fc0fc1dc39c39c71cf1cfffffffff01c01c01c",
+       "03c03c07c0fc1dc1dc39c31c71ce1cfffffffff01c01c01c"],
+  "6":["1fc3fe7fe78ef00f00ffcffef9ff0ff0ff0f70f7fe3fe1fc",
+       "0781fe3fe78e700700f38ffeffff8f70770778f7ff3fe078"],
+  "7":["fffffffff00e01e03c0380780700f00e01e01e01e01c001c",
+       "fffffffff00e01e03c03c0780f01f01f01e01e01e01c01c0"],
+  "8":["3fc7fe7fef0ff0f70e3fc3fc7fef0ff0fe07f0f7ff7fe3fc",
+       "0f03fe7ff70f70f70f79e3fc3fe78ff0ff07f0f7ff7fe0f8"],
+  "9":["3f87fc7fef0ef0ff0ff0ff9f7ff3ff00f00f71e7fe7fc3f8",
+       "0f03fc7fef0ff0ff0ff0f78f7ff7ff1e700f30f7fe7fc0f0"],
+  "A":["0f00f00f01f81f81f839c39c39c3fc7fe7fe70ee07e07e07",
+       "0f00f00f00d81d819c19c39c38c3fe7fe7fe707e07e07e03"],
+  "B":["ffcffeffee0fe07e0fffeffcfffe0fe07e07e07ffffffffc",
+       "ff0ffeffee0fe0fe0effcffeffee07e07e07e07fffffeff8"],
+  "F":["ffffffffff00f00f00f00ffefffffef00f00f00f00f00f00",
+       "fffffffffe00e00e00f00fffffff00e00e00e00e00e00e00"],
+  "G":["1f83fe7fe78ff06e00e00e00e1fe1fe07f077877ff3fe1fc",
+       "0f03fe7fff07e07e00c00c1fc1fc1fe03e03f077ff3fe0f0"],
+  "H":["e07e07e07e07e07e07fffffffffe07e07e07e07e07e07e07",
+       "e03e03e03e03e03e03fffffffffe03e03e03e03e03e03e03"],
+  "J":["0ff0ff0ff00f00f00f00f00f00f00f00ff0ff1fffe7fe3f8",
+       "07f07f03f007007007007007007007207f0ff0f7ff7fe0f8"],
+  "K":["e0fe1ee3ce38e70ee0fe0fe0ff0ff0e38e3ce1ce1ee0fe0f",
+       "e0fe0ee1ce38e70ee0fe0fe0ff0e70e38e3ce1ce1ee0ee0f"],
+  "L":["f00f00f00f00f00f00f00f00f00f00f00f00f00fffffffff",
+       "e00e00e00e00e00e00e00e00e00e00e00e00e00fffffffff"],
+  "Q":["1f83fc79ef0fe07e07e07e07e0770e7fe3fc0f007003e03e",
+       "1f87fef1ee07e07c07c07c07e07f0e7fe3fc0f007003e01e"],
+  "R":["ffcffeffee0fe07e07e0effeffcff8e3ce1ce1ee0ee0fe0f",
+       "ff8ffefffe0fe07e07e0fffeffeff8e1ce1ce0ee0fe07e07"],
+  "S":["1f83fc7fef0ef06f007f03fc1fe01f00fe07f0f7ff7fe1f8",
+       "0f07fe7fef0ff04f007c03fc1fe00f007207f0f7fe7fe0f0"],
+  "T":["fffffffff0f00f00f00f00f00f00f00f00f00f00f00f00f0",
+       "fffffffff0e00e00e00e00e00e00e00e00e00e00e00e00e0"],
+  "U":["e07e07e07e07e07e07e07e07e07e07e07e07f0f7fe3fc1f8",
+       "e07e07e07e07e07e07e07e07e07e07e07e07f0f7fe7fc0f0"],
+  "Y":["e07f0770e79e39c3fc1f81f80f00f00f00f00f00f00f00f0",
+       "e07f0f70e30c39c39c1f80f00f00f00f00f00f00f00f00f0"],
+  "Z":["ffffff7ff01e03c03c0780f00e01e03c0780700fffffffff",
+       "7ff7ff7ff00e01e0380780700e01c01c0780700fffffffff"]
+};
+var _ocrTemplateBits = null;
+function ocrTemplateBits(){
+  if (_ocrTemplateBits) return _ocrTemplateBits;
+  _ocrTemplateBits = {};
+  Object.keys(OCR_TEMPLATES).forEach(function(ch){
+    var v = OCR_TEMPLATES[ch];
+    var list = (v instanceof Array) ? v : [v];
+    _ocrTemplateBits[ch] = list.map(function(hex){
+      var bits = [];
+      for (var i = 0; i < hex.length; i++){
+        var n = parseInt(hex[i], 16);
+        bits.push((n >> 3) & 1, (n >> 2) & 1, (n >> 1) & 1, n & 1);
+      }
+      return bits; // 192bit = 12x16
+    });
+  });
+  return _ocrTemplateBits;
 }
+/* 文字bboxを12x16グリッドへ面積加重で正規化する（セル内の白面積率>0.25で1） */
+function ocrNormalizeGlyph(white, W, x0, x1, y0, y1){
+  var w = x1 - x0 + 1, h = y1 - y0 + 1, out = [];
+  for (var r = 0; r < 16; r++){
+    var gy0 = r * h / 16, gy1 = (r + 1) * h / 16;
+    for (var c = 0; c < 12; c++){
+      var gx0 = c * w / 12, gx1 = (c + 1) * w / 12;
+      var tot = 0, ink = 0;
+      for (var yy = Math.floor(gy0); yy < Math.ceil(gy1); yy++){
+        var wy = Math.min(gy1, yy + 1) - Math.max(gy0, yy);
+        if (wy <= 0) continue;
+        for (var xx = Math.floor(gx0); xx < Math.ceil(gx1); xx++){
+          var wx = Math.min(gx1, xx + 1) - Math.max(gx0, xx);
+          if (wx <= 0) continue;
+          tot += wx * wy;
+          if (white[(y0 + yy) * W + (x0 + xx)]) ink += wx * wy;
+        }
+      }
+      out.push(tot > 0 && ink / tot > 0.25 ? 1 : 0);
+    }
+  }
+  return out;
+}
+function ocrCharDist(g, ch){
+  if (g.special){
+    if (g.special === ch) return 0;
+    if (ch === "." || ch === "-" || ch === "I") return 99;
+  }
+  if (ch === "." || ch === "-" || ch === "I") return 99;
+  if (ch === "µ" && g.dist["µ"] == null && g.dist["μ"] != null) return g.dist["μ"];
+  var d = g.dist[ch];
+  if (d == null) return 99;
+  // 細く全高の字形は「1」（実機フォントの1は幅が狭い。Iは全面塗りで special 判定済み）
+  if (ch === "1" && g.narrowTall) d = Math.min(d, 14);
+  return d;
+}
+function ocrBestInClass(g, chars){
+  var best = null, second = 99;
+  for (var i = 0; i < chars.length; i++){
+    var d = ocrCharDist(g, chars[i]);
+    if (!best || d < best.dist){ if (best) second = Math.min(second, best.dist); best = { ch: chars[i], dist: d }; }
+    else second = Math.min(second, d);
+  }
+  best.margin = second - best.dist;
+  return best;
+}
+function ocrFieldConf(avgDist, minMargin){
+  var c = 1 - avgDist / 70;
+  if (minMargin < 3) c -= 0.12;
+  return Math.max(0, Math.min(1, Math.round(c * 100) / 100));
+}
+function ocrMedian(arr){
+  if (!arr.length) return 0;
+  var a = arr.slice().sort(function(x, y){ return x - y; });
+  var m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+/* 情報帯（黒帯）から撮影条件を読み取る。
+   gray: 全画像グレースケール（Float32Array等）, W/H: 画像寸法, bandTop: 情報帯上端y,
+   barBBox: スケールバー検出位置（全体座標、無ければnull）。
+   戻り値の各フィールドは読めなければ "" / null。左端の NONE は記録しない。 */
+function readInfoBand(gray, W, H, bandTop, barBBox){
+  var empty = { detector: "", accelKv: null, wdMm: null, magnification: "", scaleBarUm: null,
+    scaleRaw: "", rawText: "", glyphCount: 0, lowConfidence: true,
+    confidence: { magnification: 0, scale: 0, detector: 0, accel: 0, wd: 0 } };
+  if (!gray || !W || !H || bandTop >= H - 4) return empty;
+  var bh = H - bandTop;
+  // 二値化（白文字）。白画素が極端に少なければしきい値を下げる
+  var white = null;
+  [200, 160, 120].forEach(function(thr){
+    if (white) return;
+    var w = new Uint8Array(W * bh), cnt = 0;
+    for (var y = 0; y < bh; y++) for (var x = 0; x < W; x++){
+      if (gray[(bandTop + y) * W + x] > thr){ w[y * W + x] = 1; cnt++; }
+    }
+    if (cnt >= 60 || thr === 120) white = w;
+  });
+  // スケールバーの横線を除去する（検出枠があればその矩形、加えて長い水平ラン全般）
+  if (barBBox){
+    var bx0 = Math.max(0, barBBox.x - 1), bx1 = Math.min(W - 1, barBBox.x + barBBox.w);
+    var by0 = Math.max(0, barBBox.y - bandTop - 1), by1 = Math.min(bh - 1, barBBox.y - bandTop + barBBox.h);
+    for (var yy = by0; yy <= by1; yy++) for (var xx = bx0; xx <= bx1; xx++) white[yy * W + xx] = 0;
+  }
+  for (var ry = 0; ry < bh; ry++){
+    var runStart = -1;
+    for (var rx = 0; rx <= W; rx++){
+      var on = rx < W && white[ry * W + rx];
+      if (on && runStart < 0) runStart = rx;
+      if (!on && runStart >= 0){
+        if (rx - runStart >= 30) for (var mx = runStart; mx < rx; mx++) white[ry * W + mx] = 0;
+        runStart = -1;
+      }
+    }
+  }
+  // 列投影で文字ごとに分割
+  var colHas = new Uint8Array(W);
+  for (var cy = 0; cy < bh; cy++) for (var cx = 0; cx < W; cx++) if (white[cy * W + cx]) colHas[cx] = 1;
+  var runs = [], s0 = -1;
+  for (var px = 0; px < W; px++){
+    if (colHas[px]){ if (s0 < 0) s0 = px; }
+    else if (s0 >= 0){ runs.push([s0, px - 1]); s0 = -1; }
+  }
+  if (s0 >= 0) runs.push([s0, W - 1]);
+  // 文字bboxとテンプレート距離
+  var tpl = ocrTemplateBits();
+  var glyphs = [];
+  runs.forEach(function(r){
+    var x0 = r[0], x1 = r[1], y0 = bh, y1 = -1, ink = 0;
+    for (var y = 0; y < bh; y++) for (var x = x0; x <= x1; x++){
+      if (white[y * W + x]){ ink++; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (y1 < 0) return;
+    var w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if (ink < 4 || h < 3 || w < 2) return; // ノイズ
+    if (w > 60) return; // 横線の残り等（文字ではない）
+    var grid = ocrNormalizeGlyph(white, W, x0, x1, y0, y1);
+    var dist = {};
+    Object.keys(tpl).forEach(function(ch){
+      var best = 999;
+      tpl[ch].forEach(function(bits){
+        var d = 0;
+        for (var i = 0; i < 192; i++) if (grid[i] !== bits[i]) d++;
+        if (d < best) best = d;
+      });
+      dist[ch] = best;
+    });
+    glyphs.push({ x0: x0, x1: x1, y0: y0, y1: y1, w: w, h: h, ink: ink,
+      fill: ink / (w * h), dist: dist, special: "", narrowTall: false });
+  });
+  if (glyphs.length < 3) return empty;
+  // 文字行の高さ（行高）とベースラインを推定し、'.' '-' 'I' を実寸で判別する
+  var maxH = Math.max.apply(null, glyphs.map(function(g){ return g.h; }));
+  var tall = glyphs.filter(function(g){ return g.h >= 0.75 * maxH; });
+  var lineH = ocrMedian(tall.map(function(g){ return g.h; })) || maxH;
+  var baseline = ocrMedian(tall.map(function(g){ return g.y1; }));
+  var topLine = baseline - lineH;
+  glyphs.forEach(function(g){
+    g.narrowTall = g.w <= 0.34 * lineH && g.h >= 0.8 * lineH;
+    if (g.h <= 0.35 * lineH && g.w <= 0.45 * lineH && g.y1 >= baseline - 0.18 * lineH && g.y0 > baseline - 0.5 * lineH){
+      g.special = ".";
+    } else if (g.h <= 0.28 * lineH && g.w >= 0.22 * lineH &&
+               (g.y0 + g.y1) / 2 > topLine + 0.28 * lineH && (g.y0 + g.y1) / 2 < baseline - 0.18 * lineH){
+      g.special = "-";
+    } else if (g.narrowTall && g.fill > 0.8){
+      g.special = "I"; // 正規化すると全面塗りになるため実寸と塗り率で判別
+    }
+  });
+  var gapAfter = function(i){ return i + 1 < glyphs.length ? glyphs[i + 1].x0 - glyphs[i].x1 - 1 : 9999; };
+  var wordGap = 0.62 * lineH; // これより大きい列ギャップで単語が切れる
+  var DIGITS = "0123456789".split("");
+  var LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  // 数値列（数字と小数点）を前方へ読む。allowFirstGap: 直前との空きを許容するか
+  function parseNumericForward(start){
+    var chars = [], dists = [], margins = [], i = start, dots = 0;
+    while (i < glyphs.length){
+      if (i > start && gapAfter(i - 1) > wordGap) break;
+      var g = glyphs[i];
+      if (g.special === "."){
+        if (dots || !chars.length) break;
+        dots++; chars.push("."); dists.push(0); margins.push(20); i++; continue;
+      }
+      var b = ocrBestInClass(g, DIGITS);
+      if (b.dist > 48) break;
+      chars.push(b.ch); dists.push(b.dist); margins.push(b.margin); i++;
+    }
+    while (chars.length && chars[chars.length - 1] === "."){ chars.pop(); dists.pop(); margins.pop(); i--; }
+    if (!chars.length || !/[0-9]/.test(chars.join(""))) return null;
+    var avg = dists.reduce(function(a, v){ return a + v; }, 0) / dists.length;
+    return { value: parseFloat(chars.join("")), text: chars.join(""), start: start, end: i - 1,
+      avgDist: avg, maxDist: Math.max.apply(null, dists), minMargin: Math.min.apply(null, margins) };
+  }
+  function numericBackward(endIdx){
+    var start = endIdx;
+    while (start > 0){
+      if (gapAfter(start - 1) > wordGap) break;
+      var g = glyphs[start - 1];
+      if (g.special === "." || ocrBestInClass(g, DIGITS).dist <= 48) start--;
+      else break;
+    }
+    if (start > endIdx) return null;
+    var num = parseNumericForward(start);
+    return (num && num.end === endIdx) ? num : null;
+  }
+  var result = { detector: "", accelKv: null, wdMm: null, magnification: "", scaleBarUm: null,
+    scaleRaw: "", rawText: "", glyphCount: glyphs.length, lowConfidence: false,
+    confidence: { magnification: 0, scale: 0, detector: 0, accel: 0, wd: 0 } };
+  var magLow = false, scaleLow = false;
+  // ---- 倍率 X<数字> ----
+  var magBest = null;
+  for (var i = 0; i < glyphs.length - 1; i++){
+    var dx = Math.min(ocrCharDist(glyphs[i], "X"), ocrCharDist(glyphs[i], "x"));
+    if (dx > 45) continue;
+    if (gapAfter(i) > wordGap) continue;
+    var num = parseNumericForward(i + 1);
+    if (!num || num.text.indexOf(".") >= 0) continue;
+    if (!(num.value >= 5 && num.value <= 200000)) continue;
+    var score = dx + num.avgDist * num.text.length;
+    if (!magBest || score < magBest.score){
+      magBest = { value: num.value, score: score, avgDist: (dx + num.avgDist * num.text.length) / (num.text.length + 1),
+        maxDist: Math.max(dx, num.maxDist), minMargin: num.minMargin, xIndex: i };
+    }
+  }
+  if (magBest){
+    result.magnification = "x" + Math.round(magBest.value);
+    result.confidence.magnification = ocrFieldConf(magBest.avgDist, magBest.minMargin);
+    if (magBest.avgDist > 36 || magBest.maxDist > 48 || (magBest.minMargin < 2 && magBest.avgDist > 28)) magLow = true;
+  }
+  // ---- 加速電圧 <数値>kV と検出器（kVの直前の英字トークン） ----
+  var kvIndex = -1, kvNum = null;
+  for (var j = 0; j < glyphs.length - 1; j++){
+    if (ocrCharDist(glyphs[j], "k") > 48) continue;
+    if (gapAfter(j) > wordGap) continue;
+    if (ocrCharDist(glyphs[j + 1], "V") > 48) continue;
+    var kn = numericBackward(j - 1);
+    if (!kn || !(kn.value > 0 && kn.value <= 300)) continue;
+    kvIndex = j; kvNum = kn; break;
+  }
+  if (kvNum && !(kvNum.minMargin < 2 && kvNum.avgDist > 24)){
+    result.accelKv = kvNum.value;
+    result.confidence.accel = ocrFieldConf(kvNum.avgDist, kvNum.minMargin);
+  }
+  if (kvNum){
+    // 検出器: 数値の直前にある英字グループ（単語ギャップを1つ越えて遡る）
+    var end = kvNum.start - 1;
+    if (end >= 0){
+      var start = end;
+      while (start > 0 && gapAfter(start - 1) <= wordGap){
+        var pg = glyphs[start - 1];
+        if (pg.special === "-" || pg.special === "I" || ocrBestInClass(pg, LETTERS).dist <= 50) start--;
+        else break;
+      }
+      var dchars = [], ddists = [];
+      for (var di = start; di <= end; di++){
+        var dg = glyphs[di];
+        if (dg.special === "-" || dg.special === "I"){ dchars.push(dg.special); ddists.push(0); }
+        else { var db = ocrBestInClass(dg, LETTERS); dchars.push(db.ch); ddists.push(db.dist); }
+      }
+      var dtext = dchars.join("").replace(/^-+|-+$/g, "");
+      var davg = ddists.reduce(function(a, v){ return a + v; }, 0) / Math.max(ddists.length, 1);
+      // 左端の NONE は無視する（記録しない）
+      if (dtext.length >= 2 && dtext !== "NONE" && davg <= 40){
+        result.detector = dtext;
+        result.confidence.detector = ocrFieldConf(davg, 10);
+      }
+    }
+  }
+  if (!result.detector){
+    // kVが読めない場合の補助: 既知の検出器名に一致する英字グループを探す
+    var KNOWN = ["COMPO", "SEI", "LEI", "HAADF", "ETD", "TLD", "BED-C", "BED-S", "ICE", "BSE", "SE"];
+    var gi = 0;
+    while (gi < glyphs.length){
+      var gj = gi;
+      while (gj + 1 < glyphs.length && gapAfter(gj) <= wordGap) gj++;
+      var gchars = [];
+      for (var gk = gi; gk <= gj; gk++){
+        var gg = glyphs[gk];
+        if (gg.special === "-" || gg.special === "I") gchars.push(gg.special);
+        else {
+          var gb = ocrBestInClass(gg, LETTERS);
+          gchars.push(gb.dist <= 50 ? gb.ch : "?");
+        }
+      }
+      var gtext = gchars.join("");
+      if (KNOWN.indexOf(gtext) >= 0){ result.detector = gtext; result.confidence.detector = 0.7; break; }
+      gi = gj + 1;
+    }
+  }
+  // ---- WD <数値>mm ----
+  var wdNum = null;
+  for (var wi = 0; wi < glyphs.length - 1; wi++){
+    if (ocrCharDist(glyphs[wi], "W") > 50) continue;
+    if (gapAfter(wi) > wordGap) continue;
+    if (ocrCharDist(glyphs[wi + 1], "D") > 52) continue;
+    var wstart = wi + 2;
+    if (wstart >= glyphs.length) continue;
+    if (gapAfter(wi + 1) > 1.4 * lineH) continue;
+    var wn = parseNumericForward(wstart);
+    if (!wn || !(wn.value > 0 && wn.value <= 150)) continue;
+    var u1 = wn.end + 1, u2 = wn.end + 2;
+    if (u2 < glyphs.length && ocrCharDist(glyphs[u1], "m") <= 50 && ocrCharDist(glyphs[u2], "m") <= 50){
+      wdNum = wn;
+      if (!(wn.minMargin < 2 && wn.avgDist > 24)){
+        result.wdMm = wn.value;
+        result.confidence.wd = ocrFieldConf(wn.avgDist, wn.minMargin);
+      }
+      break;
+    }
+  }
+  // ---- スケール実長 <数値>(µm|um|nm|mm)。WDのmmとは区別し、右端／スケールバー近傍を優先 ----
+  var scaleBest = null;
+  for (var si = 0; si < glyphs.length; si++){
+    var sg = glyphs[si];
+    if (sg.special === "." || ocrBestInClass(sg, DIGITS).dist > 48) continue;
+    if (si > 0 && gapAfter(si - 1) <= wordGap){
+      var prev = glyphs[si - 1];
+      if (prev.special === "." || ocrBestInClass(prev, DIGITS).dist <= 48) continue; // 数値の途中
+    }
+    var sn = parseNumericForward(si);
+    if (!sn || !(sn.value > 0)) continue;
+    if (wdNum && sn.start === wdNum.start) continue; // WDの値そのもの
+    var a1 = sn.end + 1, a2 = sn.end + 2;
+    if (a2 >= glyphs.length) continue;
+    if (gapAfter(sn.end) > 0.9 * lineH || gapAfter(a1) > 0.9 * lineH) continue;
+    if (ocrCharDist(glyphs[a2], "m") > 50) continue;
+    var unitBest = ocrBestInClass(glyphs[a1], ["µ", "u", "n", "m"]);
+    var unit = unitBest.ch, unitDist = unitBest.dist, unitLow = false;
+    if (unitDist > 48){
+      // 単位の1文字目が読めなくても「数値+?+m」が右端にあれば µm とみなす（要確認扱い）
+      unit = "µ"; unitDist = 52; unitLow = true;
+    }
+    var um = unit === "n" ? sn.value / 1000 : (unit === "m" ? sn.value * 1000 : sn.value);
+    if (!(um >= 0.001 && um <= 20000)) continue;
+    var unitX1 = glyphs[a2].x1;
+    var score2 = unitX1 + (unit !== "m" ? 30 : 0);
+    if (barBBox){
+      var barCx = barBBox.x + barBBox.w / 2;
+      score2 -= Math.abs((glyphs[si].x0 + unitX1) / 2 - barCx) * 0.4;
+    }
+    if (!scaleBest || score2 > scaleBest.score){
+      scaleBest = { um: um, raw: sn.text + (unit === "µ" ? "µm" : unit + "m"), score: score2,
+        avgDist: (sn.avgDist * sn.text.length + unitDist + ocrCharDist(glyphs[a2], "m")) / (sn.text.length + 2),
+        maxDist: Math.max(sn.maxDist, unitDist), minMargin: sn.minMargin, unitLow: unitLow };
+    }
+  }
+  if (scaleBest){
+    result.scaleBarUm = Math.round(scaleBest.um * 1000000) / 1000000;
+    result.scaleRaw = scaleBest.raw;
+    result.confidence.scale = ocrFieldConf(scaleBest.avgDist, scaleBest.minMargin);
+    if (scaleBest.unitLow || scaleBest.avgDist > 36 || scaleBest.maxDist > 52 ||
+        (scaleBest.minMargin < 2 && scaleBest.avgDist > 28)) scaleLow = true;
+  }
+  result.lowConfidence = magLow || scaleLow || !result.magnification || result.scaleBarUm == null;
+  // 読み取り文字列（表示用。左端の NONE は除く）
+  var tokens = [], cur = "";
+  glyphs.forEach(function(g, idx){
+    var ch;
+    if (g.special) ch = g.special;
+    else {
+      var bestCh = "?", bestD = 999;
+      Object.keys(g.dist).forEach(function(c){ if (g.dist[c] < bestD){ bestD = g.dist[c]; bestCh = c; } });
+      ch = bestD <= 55 ? bestCh : "?";
+    }
+    cur += ch;
+    if (idx + 1 >= glyphs.length || gapAfter(idx) > wordGap){ tokens.push(cur); cur = ""; }
+  });
+  if (tokens.length && tokens[0] === "NONE") tokens.shift();
+  result.rawText = tokens.join(" ");
+  return result;
+}
+/* ファイル名から倍率を読む。x500 / X500 / ×500 / 500x の表記ゆれに対応し、
+   区切り文字か端に接する場合のみ一致させる（試料名中の偶然の一致を避ける）。 */
+function parseMagnification(name){
+  var stem = String(name || "").replace(/\.[^.]+$/, "");
+  var candidates = [];
+  var re1 = /(?:^|[^A-Za-z0-9])(?:x|X|×)(\d{1,6})(?=$|[^0-9])/g, m;
+  while ((m = re1.exec(stem)) !== null){
+    candidates.push({ pos: m.index, value: parseInt(m[1], 10) });
+  }
+  var re2 = /(?:^|[^A-Za-z0-9])(\d{1,6})(?:x|X|×)(?=$|[^A-Za-z0-9])/g;
+  while ((m = re2.exec(stem)) !== null){
+    candidates.push({ pos: m.index, value: parseInt(m[1], 10) });
+  }
+  candidates = candidates.filter(function(c){ return c.value >= 5 && c.value <= 200000; });
+  if (!candidates.length) return "unknown";
+  candidates.sort(function(a, b){ return a.pos - b.pos; });
+  return "x" + candidates[0].value;
+}
+/* 突合判定: ファイル名倍率＝情報帯倍率で、情報帯のスケール実長が参照値と
+   一致（または参照なし）し、読み取りの確信度も十分な場合だけ確認を省略する。 */
+function decideBandConfirmation(o){
+  var filenameMag = o.filenameMag && o.filenameMag !== "unknown" ? o.filenameMag : "";
+  var bandMag = o.bandMag || "";
+  var bandScaleUm = (o.bandScaleUm != null && o.bandScaleUm > 0) ? o.bandScaleUm : null;
+  var refUm = (o.refUm != null && o.refUm > 0) ? o.refUm : null;
+  if (bandMag && bandScaleUm != null && !o.lowConfidence &&
+      filenameMag && filenameMag === bandMag &&
+      (refUm == null || Math.abs(refUm - bandScaleUm) < 1e-9)){
+    return { needsConfirm: false, source: "band+filename", reason: "" };
+  }
+  var reasons = [];
+  if (!bandMag && bandScaleUm == null) reasons.push("情報帯から倍率とスケール実長を読み取れませんでした");
+  else if (!bandMag) reasons.push("情報帯から倍率を読み取れませんでした");
+  else if (bandScaleUm == null) reasons.push("情報帯からスケール実長を読み取れませんでした");
+  if (bandMag && !filenameMag) reasons.push("ファイル名に倍率がありません");
+  if (bandMag && filenameMag && filenameMag !== bandMag){
+    reasons.push("ファイル名の倍率 " + filenameMag + " と情報帯の倍率 " + bandMag + " が一致しません");
+  }
+  if (bandScaleUm != null && refUm != null && Math.abs(refUm - bandScaleUm) >= 1e-9 &&
+      filenameMag && filenameMag === bandMag){
+    reasons.push("情報帯のスケール実長 " + bandScaleUm + "µm が、倍率 " + bandMag + " の参照値 " + refUm + "µm と一致しません");
+  }
+  if (o.lowConfidence && bandMag && bandScaleUm != null){
+    reasons.push("情報帯の読み取りの確信度が低いため、内容を確認してください");
+  }
+  if (!reasons.length) reasons.push("倍率とスケール実長を確認してください");
+  return { needsConfirm: true, source: bandScaleUm != null ? "band" : (refUm != null ? "filename" : ""),
+    reason: reasons.join("。") + "。" };
+}
+/* OCR-END */
 
 /* ---------------- 画像読み込み ---------------- */
 function loadFile(file){ loadFiles([file]); }
@@ -1296,6 +1851,7 @@ function loadFiles(files){
   // 追加した画像へは自動で切り替えない（形状確認ポップアップも出さない）。
   var appendMode = !!(S.images && S.images.length);
   var prevIdx = S.curIdx;
+  var startLen = S.images ? S.images.length : 0;
   var addedNames = [];
   var chain = Promise.resolve();
   list.forEach(function(file){
@@ -1314,6 +1870,12 @@ function loadFiles(files){
     });
   });
   chain.then(function(){
+    // v1.9.0：読み込んだ画像ごとに、ファイル名と情報帯を突合できないものだけ確認ポップアップを出す
+    // （追加読み込みでも出す。確認済みの組み合わせは出さない）。その後に形状確認へ進む。
+    var addedIdxs = [];
+    for (var ai = startLen; ai < S.images.length; ai++) addedIdxs.push(ai);
+    return processBandConfirmQueue(addedIdxs);
+  }).then(function(){
     if (appendMode){
       // 追加した画像はリスト末尾に入っている。元の画像の表示・測定状態に戻し、追加した旨だけを知らせる
       if (addedNames.length && prevIdx >= 0 && S.images[prevIdx]) restoreEntry(prevIdx);
@@ -1344,7 +1906,7 @@ function loadFiles(files){
    対策として、共通設定は復元で上書きせず、切替前の現在値をそのまま引き継ぐ。
    エントリ側へは snapshotCurrent が「その画像を測定した時点の共通設定」を記録用に書き込むだけとし
    （CSV・注釈の sample_shape 等の記録用）、復元では読み戻さない。 */
-var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","autoCorrected","searchLenPx","selected","label"];
+var SNAP_KEYS = ["fileName","stem","imgW","imgH","bandTop","hasBand","grayFull","gray","grayW","grayH","grayCanvas","fullCanvas","magnification","filenameMag","scaleSource","barPx","barUm","umPerPx","scaleOk","barDetected","barBBox","arc","phase","baseline","clickPoints","sidePoint","basePoints","tangents","normals","boundaries","methods","autoCorrected","searchLenPx","selected","label"];
 function deepCopyMeasure(o){
   return {
     baseline: (o.baseline||[]).map(function(pt){ return pt.slice(); }),
@@ -1359,6 +1921,7 @@ function deepCopyMeasure(o){
     arc: o.arc ? Object.assign({}, o.arc) : null,
     barBBox: o.barBBox ? Object.assign({}, o.barBBox) : null,
     selected: o.selected ? Object.assign({}, o.selected) : null,
+    sem: o.sem ? JSON.parse(JSON.stringify(o.sem)) : null,
     view: o.view ? Object.assign({}, o.view) : null
   };
 }
@@ -1532,14 +2095,39 @@ function processImage(img, name){
   }
   fctx.putImageData(fimg, 0, 0);
   S.fullCanvas = fc;
-  // スケール
-  S.magnification = parseMagnification(name);
+  // スケール：v1.9.0 情報帯から倍率・スケール実長・撮影条件を読み取り、ファイル名と突合する
+  S.filenameMag = parseMagnification(name);
   S.barDetected = false; S.barPx = 0; S.barUm = null; S.umPerPx = 0; S.scaleOk = false; S.barBBox = null; S.arc = null;
   if (S.hasBand){
     var det = detectScaleBar(S.bandTop);
     if (det.px > 0){ S.barPx = det.px; S.barDetected = true; S.barBBox = det.bbox; }
   }
-  if (S.magnification in SCALE_REF) S.barUm = SCALE_REF[S.magnification];
+  S.sem = semDefaults();
+  if (S.hasBand){
+    var ocr = readInfoBand(S.grayFull, S.imgW, S.imgH, S.bandTop, S.barBBox);
+    S.sem.detector = ocr.detector;
+    S.sem.accelKv = ocr.accelKv;
+    S.sem.wdMm = ocr.wdMm;
+    S.sem.magnification = ocr.magnification;
+    S.sem.scaleBarUm = ocr.scaleBarUm;
+    S.sem.scaleRaw = ocr.scaleRaw;
+    S.sem.rawText = ocr.rawText;
+    S.sem.confidence = ocr.confidence;
+    S.sem.lowConfidence = ocr.lowConfidence;
+  }
+  var refUm = (S.filenameMag !== "unknown" && S.filenameMag in SCALE_REF) ? SCALE_REF[S.filenameMag] : null;
+  var decision = decideBandConfirmation({ filenameMag: S.filenameMag, bandMag: S.sem.magnification,
+    bandScaleUm: S.sem.scaleBarUm, refUm: refUm, lowConfidence: S.sem.lowConfidence });
+  S.sem.needsConfirm = decision.needsConfirm;
+  S.sem.confirmReason = decision.reason;
+  S.sem.confirmed = !decision.needsConfirm;
+  // 有効な倍率は情報帯を優先し、スケール実長も情報帯の値を採用する（突合できない場合は確認ポップアップで確定）
+  S.magnification = S.sem.magnification || (S.filenameMag !== "unknown" ? S.filenameMag : "unknown");
+  S.barUm = S.sem.scaleBarUm != null ? S.sem.scaleBarUm : refUm;
+  S.scaleSource = decision.source || (S.barUm != null ? "filename" : "");
+  if (!decision.needsConfirm && S.magnification !== "unknown" && S.barUm != null){
+    SCALE_REF[S.magnification] = S.barUm;
+  }
   updateScaleUI(true);
   // 状態リセット（複数画像：現在の画像は関数冒頭で保存済み）
   clearShapeStale();
@@ -1758,7 +2346,9 @@ function updateScaleOverlay(){
   var pop = $("scalePopup");
   pop.hidden = !S.scalePopupOpen;
   if (!S.scalePopupOpen) return;
-  $("scaleOverlayText").textContent = "スケールバー検出：" + S.barPx + " px = " + S.barUm + " µm（" + S.umPerPx.toFixed(3) + " µm/px）" + (S.barDetected ? "／情報帯から自動検出" : "／手動入力・検出枠なし");
+  $("scaleOverlayText").textContent = "スケールバー検出：" + S.barPx + " px = " + S.barUm + " µm（" + S.umPerPx.toFixed(3) + " µm/px" +
+    (S.magnification && S.magnification !== "unknown" ? "／倍率" + S.magnification : "") +
+    "／出所：" + scaleSourceLabel(S.scaleSource) + (S.barDetected ? "／バーは情報帯から自動検出" : "／バー長は手動入力・検出枠なし") + "）";
   var tc = $("scaleThumb"), tctx = tc.getContext("2d");
   tctx.fillStyle = "#000"; tctx.fillRect(0, 0, tc.width, tc.height);
   if (S.fullCanvas && S.hasBand){
@@ -1781,7 +2371,17 @@ function updateScaleOverlay(){
   }
 }
 function updateScaleUI(fromLoad){
-  $("kvMag").textContent = S.magnification === "unknown" ? "不明（ファイル名に x数字 なし）" : S.magnification;
+  var sem = S.sem || semDefaults();
+  var magOrigin = "";
+  if (sem.magnification && S.filenameMag === sem.magnification) magOrigin = "（情報帯・ファイル名と一致）";
+  else if (sem.magnification) magOrigin = "（情報帯）";
+  else if (S.filenameMag && S.filenameMag !== "unknown") magOrigin = "（ファイル名）";
+  $("kvMag").textContent = S.magnification && S.magnification !== "unknown"
+    ? (S.magnification + magOrigin) : (S.imgW ? "不明" : "—");
+  $("kvDetector").textContent = sem.detector || (S.imgW ? "—（読み取れず）" : "—");
+  $("kvAccel").textContent = sem.accelKv != null ? (sem.accelKv + " kV") : (S.imgW ? "—（読み取れず）" : "—");
+  $("kvWd").textContent = sem.wdMm != null ? (sem.wdMm + " mm") : (S.imgW ? "—（読み取れず）" : "—");
+  $("kvScaleSource").textContent = S.imgW ? scaleSourceLabel(S.scaleSource) : "—";
   $("kvSize").textContent = S.imgW ? (S.imgW + " × " + S.imgH + " px") : "—";
   $("kvBand").textContent = S.imgW ? (S.hasBand ? ("y = " + S.bandTop + " px（これより下を除外）") : "検出なし（画像全体が対象）") : "—";
   if (fromLoad){
@@ -1795,16 +2395,30 @@ function updateScaleUI(fromLoad){
   $("kvConv").textContent = S.scaleOk ? (bp + " px = " + um + " µm（" + S.umPerPx.toFixed(4) + " µm/px）") : "未確定";
   $("applyScaleBtn").disabled = !S.imgW;
   if (!S.imgW){ setScaleAlert(null); return; }
+  var condParts = [];
+  if (sem.detector) condParts.push("検出器 " + sem.detector);
+  if (sem.accelKv != null) condParts.push(sem.accelKv + "kV");
+  if (sem.wdMm != null) condParts.push("WD " + sem.wdMm + "mm");
+  var condText = condParts.length ? ("撮影条件：" + condParts.join(" ／ ") + "（CSV・注釈画像に記録）。") : "";
   if (!S.hasBand){
-    setScaleAlert("warn", "情報帯（黒帯）が見つかりませんでした", "画像全体を測定対象にします。スケールバーの長さ（px）と実長（µm）を手動で入力して「スケールを適用」を押してください。");
+    setScaleAlert("warn", "情報帯（黒帯）が見つかりませんでした",
+      "画像全体を測定対象にします。倍率とスケール実長は確認画面か右パネルで入力してください。スケールバーの長さ（px）と実長（µm）を入力して「スケールを適用」を押してください。");
   } else if (!S.barDetected && !(bp > 0)){
-    setScaleAlert("err", "スケールバーを検出できませんでした", "情報帯の中に水平な白線が見つかりませんでした。スケールバーの長さ（px）を画像下部の表示から数えて手動入力し、実長（µm）とあわせて「スケールを適用」を押してください。");
-  } else if (S.magnification !== "unknown" && !(S.magnification in SCALE_REF) && S.barUm == null && !(um > 0)){
-    setScaleAlert("warn", "倍率 " + S.magnification + " のスケール値が未登録です", "画像下部の表示を見て、この倍率でのスケールバーの実長（µm）を入力してください。入力した値はこのセッションの間、同じ倍率で再利用されます。");
+    setScaleAlert("err", "スケールバーを検出できませんでした",
+      "情報帯の中に水平な白線が見つかりませんでした。スケールバーの長さ（px）を画像下部の表示から数えて手動入力し、実長（µm）とあわせて「スケールを適用」を押してください。" + condText);
+  } else if (sem.needsConfirm && !sem.confirmed){
+    setScaleAlert("warn", "倍率・スケールの確認が必要です",
+      (sem.confirmReason || "") + (sem.confirmSkipped
+        ? "右パネルの値を確認・修正し、「スケールを適用」を押してください。"
+        : "確認画面で内容を確認してください。") + condText);
   } else if (!S.scaleOk){
-    setScaleAlert("warn", "スケールが未確定です", "スケールバーの長さ（px）と実長（µm）を入力して「スケールを適用」を押してください。");
+    setScaleAlert("warn", "スケールが未確定です",
+      "スケールバーの長さ（px）と実長（µm）を入力して「スケールを適用」を押してください。" + condText);
   } else {
-    setScaleAlert("ok", "スケール確定：" + bp + " px = " + um + " µm", S.barDetected ? "スケールバーは情報帯から自動検出しました（位置は注釈画像に記録されます）。" : "手動入力の値を使っています。");
+    setScaleAlert("ok", "スケール確定：" + bp + " px = " + um + " µm",
+      "出所：" + scaleSourceLabel(S.scaleSource) + "。" +
+      (S.barDetected ? "スケールバーは情報帯から自動検出しました（位置は注釈画像に記録されます）。" : "バーの長さは手動入力の値を使っています。") +
+      condText);
   }
   updateShapeUI();
   updateScaleOverlay();
@@ -1812,11 +2426,31 @@ function updateScaleUI(fromLoad){
   updateSpacingInfo();
 }
 $("barPxInput").addEventListener("input", function(){ updateScaleUI(false); });
-$("barUmInput").addEventListener("input", function(){ updateScaleUI(false); });
+$("barUmInput").addEventListener("input", function(){
+  // 情報帯の読み取り値と違う値を入れたら手動入力として扱う
+  var v = parseFloat(this.value);
+  if (S.sem && v > 0 && (S.sem.scaleBarUm == null || Math.abs(v - S.sem.scaleBarUm) >= 1e-9)){
+    S.scaleSource = "manual";
+    S.sem.confirmed = true;
+    S.sem.needsConfirm = false;
+  }
+  updateScaleUI(false);
+});
 $("applyScaleBtn").addEventListener("click", function(){
   updateScaleUI(false);
   if (!S.scaleOk) return;
-  // 未登録の倍率ならセッション用参照へ保存（Python版はファイルへ保存し再利用）
+  // 右パネルで適用したら確認済みとして扱う（出所は入力経路に応じて維持）
+  if (S.sem){
+    if (S.sem.scaleBarUm != null && Math.abs(S.barUm - S.sem.scaleBarUm) < 1e-9 &&
+        S.sem.magnification && S.filenameMag === S.sem.magnification){
+      S.scaleSource = "band+filename";
+    }
+    S.sem.confirmed = true;
+    S.sem.needsConfirm = false;
+    S.sem.confirmSkipped = false;
+    updateScaleUI(false);
+  }
+  // 確認済みの倍率→実長をセッション参照へ保存し、同じ倍率で再利用する
   if (S.magnification !== "unknown") SCALE_REF[S.magnification] = S.barUm;
   if (S.phase === "none"){
     // v1.6.4：スケール手動適用後は、まだ形状選択を出していない画像なら形状選択へ、そうでなければ基準線へ直接進む
@@ -1826,6 +2460,202 @@ $("applyScaleBtn").addEventListener("click", function(){
   else if (S.phase === "correct") runDetection(); // 換算が変わったら再検出
   draw();
 });
+
+/* ---- v1.9.0 情報帯OCRの突合・確認ポップアップ ----
+   ファイル名の倍率と情報帯の倍率・スケール実長を突合し、突合できない場合だけ
+   「この倍率であってますか？」の確認ポップアップを出す。突合できる場合は出さない。
+   同じ組み合わせを一度確認したら、そのセッション中は再表示しない。 */
+var confirmedBandCombos = {}; // 組み合わせキー -> { magnification, scaleBarUm, source }
+function semDefaults(){
+  return { detector: "", accelKv: null, wdMm: null, magnification: "", scaleBarUm: null,
+    scaleRaw: "", rawText: "", confidence: null, lowConfidence: true,
+    confirmed: false, needsConfirm: false, confirmReason: "", confirmSkipped: false };
+}
+function bandComboKey(filenameMag, bandMag, bandScaleUm){
+  if (!bandMag && (!filenameMag || filenameMag === "unknown")) return "";
+  return [filenameMag || "unknown", bandMag || "", bandScaleUm == null ? "" : bandScaleUm].join("|");
+}
+function scaleSourceLabel(source){
+  if (source === "band+filename") return "情報帯＋ファイル名（突合一致）";
+  if (source === "band") return "情報帯";
+  if (source === "filename") return "ファイル名（倍率の参照値）";
+  if (source === "manual") return "手動入力";
+  return "—";
+}
+function applyConfirmedComboToEntry(e, combo){
+  if (!e.sem) e.sem = semDefaults();
+  if (combo.magnification){
+    e.sem.magnification = combo.magnification;
+    e.magnification = combo.magnification;
+  }
+  if (combo.scaleBarUm > 0){
+    e.sem.scaleBarUm = combo.scaleBarUm;
+    e.barUm = combo.scaleBarUm;
+    e.barUmInput = String(combo.scaleBarUm);
+  }
+  e.scaleSource = combo.source || e.scaleSource || "band";
+  e.sem.confirmed = true;
+  e.sem.needsConfirm = false;
+  e.sem.confirmSkipped = false;
+  if (e.barPx > 0 && e.barUm > 0){ e.scaleOk = true; e.umPerPx = e.barUm / e.barPx; }
+}
+var pendingBandConfirmResolve = null;
+var bandConfirmOrig = null; // ポップアップを開いた時点の読み取り値（出所判定用）
+function drawBandCrop(){
+  var wrapEl = $("bandCropWrap"), cv = $("bandCropCanvas");
+  if (!S.imgW || !S.hasBand || !S.fullCanvas){ wrapEl.hidden = true; return; }
+  wrapEl.hidden = false;
+  var bandH = S.imgH - S.bandTop;
+  cv.width = 1040;
+  cv.height = Math.max(36, Math.min(150, Math.round(1040 * bandH / S.imgW)));
+  var c = cv.getContext("2d");
+  c.fillStyle = "#000"; c.fillRect(0, 0, cv.width, cv.height);
+  var sx = cv.width / S.imgW, sy = cv.height / bandH, sc = Math.min(sx, sy);
+  var dw = S.imgW * sc, dh = bandH * sc;
+  c.drawImage(S.fullCanvas, 0, S.bandTop, S.imgW, bandH, 0, 0, dw, dh);
+  if (S.barBBox){
+    c.strokeStyle = "#00e5ff"; c.lineWidth = 2;
+    c.strokeRect(S.barBBox.x * sc - 2, (S.barBBox.y - S.bandTop) * sc - 2, S.barBBox.w * sc + 4, S.barBBox.h * sc + 4);
+  }
+}
+function bandConfirmValidate(){
+  var scale = parseFloat($("bandScaleInput").value);
+  var magText = $("bandMagInput").value.trim();
+  var magOk = magText === "" || /^[xX×]?\d{1,6}$/.test(magText);
+  var accel = $("bandAccelInput").value.trim(), wd = $("bandWdInput").value.trim();
+  var accelOk = accel === "" || parseFloat(accel) > 0;
+  var wdOk = wd === "" || parseFloat(wd) > 0;
+  $("bandConfirmOk").disabled = !(scale > 0 && magOk && accelOk && wdOk);
+}
+function showBandConfirmModal(){
+  return new Promise(function(resolve){
+    pendingBandConfirmResolve = resolve;
+    var sem = S.sem || semDefaults();
+    bandConfirmOrig = { bandMag: sem.magnification || "", bandScaleUm: sem.scaleBarUm,
+      filenameMag: S.filenameMag || "unknown" };
+    $("bandConfirmReason").textContent = (sem.confirmReason || "情報帯から読み取った内容を確認してください") +
+      "（画像：" + S.fileName + "）";
+    // ファイル名側と情報帯側の両方を示す（既定は情報帯側）
+    var cmp = $("bandCompare");
+    cmp.innerHTML = "";
+    var refUm = (S.filenameMag && S.filenameMag !== "unknown" && S.filenameMag in SCALE_REF)
+      ? SCALE_REF[S.filenameMag] : null;
+    var rows = [
+      ["ファイル名の倍率", S.filenameMag && S.filenameMag !== "unknown" ? S.filenameMag : "なし"],
+      ["情報帯の倍率", sem.magnification || "読み取れず"],
+      ["情報帯のスケール実長", sem.scaleRaw ? (sem.scaleRaw + (sem.scaleBarUm != null && sem.scaleRaw.indexOf("µm") < 0 ? "（= " + sem.scaleBarUm + "µm）" : "")) : "読み取れず"],
+      ["参照値（倍率→実長）", refUm != null ? (S.filenameMag + " → " + refUm + "µm") : "登録なし"]
+    ];
+    rows.forEach(function(r){
+      var dt = document.createElement("dt"); dt.textContent = r[0];
+      var dd = document.createElement("dd"); dd.textContent = r[1];
+      cmp.appendChild(dt); cmp.appendChild(dd);
+    });
+    $("bandMagInput").value = sem.magnification ||
+      (S.filenameMag && S.filenameMag !== "unknown" ? S.filenameMag : "");
+    var scaleInit = sem.scaleBarUm != null ? sem.scaleBarUm : (S.barUm != null ? S.barUm : refUm);
+    $("bandScaleInput").value = scaleInit != null ? scaleInit : "";
+    $("bandScaleHint").textContent = sem.scaleRaw
+      ? "情報帯の表示「" + sem.scaleRaw + "」が初期値です"
+      : "情報帯から読み取れなかったため、手動で入力してください";
+    $("bandDetectorInput").value = sem.detector || "";
+    $("bandAccelInput").value = sem.accelKv != null ? sem.accelKv : "";
+    $("bandWdInput").value = sem.wdMm != null ? sem.wdMm : "";
+    drawBandCrop();
+    bandConfirmValidate();
+    $("bandConfirmModal").hidden = false;
+    setMsg("この倍率であってますか？", "情報帯の読み取り内容を確認");
+    var focusEl = $("bandScaleInput").value ? $("bandMagInput") : $("bandScaleInput");
+    setTimeout(function(){ try { focusEl.focus(); focusEl.select(); } catch (e) {} }, 30);
+  });
+}
+function closeBandConfirmModal(confirmed){
+  $("bandConfirmModal").hidden = true;
+  var resolve = pendingBandConfirmResolve;
+  pendingBandConfirmResolve = null;
+  if (resolve) resolve(!!confirmed);
+}
+["bandMagInput", "bandScaleInput", "bandAccelInput", "bandWdInput"].forEach(function(id){
+  $(id).addEventListener("input", bandConfirmValidate);
+});
+$("bandConfirmOk").addEventListener("click", function(){
+  var scale = parseFloat($("bandScaleInput").value);
+  if (!(scale > 0)) return;
+  var magText = $("bandMagInput").value.trim();
+  var mag = "";
+  if (magText){
+    var mm = /^[xX×]?(\d{1,6})$/.exec(magText);
+    if (!mm) return;
+    mag = "x" + parseInt(mm[1], 10);
+  }
+  var orig = bandConfirmOrig || { bandMag: "", bandScaleUm: null, filenameMag: S.filenameMag };
+  var refUm = (orig.filenameMag && orig.filenameMag !== "unknown" && orig.filenameMag in SCALE_REF)
+    ? SCALE_REF[orig.filenameMag] : null;
+  var source;
+  if (orig.bandScaleUm != null && Math.abs(scale - orig.bandScaleUm) < 1e-9){
+    source = (mag && orig.filenameMag === mag) ? "band+filename" : "band";
+  } else if (orig.bandScaleUm == null && refUm != null && Math.abs(scale - refUm) < 1e-9){
+    source = "filename";
+  } else {
+    source = "manual";
+  }
+  if (!S.sem) S.sem = semDefaults();
+  S.sem.magnification = mag;
+  S.sem.scaleBarUm = scale;
+  S.sem.detector = $("bandDetectorInput").value.trim();
+  var accel = parseFloat($("bandAccelInput").value);
+  var wd = parseFloat($("bandWdInput").value);
+  S.sem.accelKv = accel > 0 ? accel : null;
+  S.sem.wdMm = wd > 0 ? wd : null;
+  S.sem.confirmed = true;
+  S.sem.needsConfirm = false;
+  S.sem.confirmSkipped = false;
+  S.magnification = mag || "unknown";
+  S.barUm = scale;
+  S.scaleSource = source;
+  $("barUmInput").value = scale;
+  if (mag) SCALE_REF[mag] = scale; // 確認済みの倍率→実長をセッション参照へ反映
+  var key = bandComboKey(orig.filenameMag, orig.bandMag, orig.bandScaleUm);
+  if (key) confirmedBandCombos[key] = { magnification: mag, scaleBarUm: scale, source: source };
+  updateScaleUI(false);
+  snapshotCurrent();
+  closeBandConfirmModal(true);
+});
+function skipBandConfirm(){
+  if (S.sem) S.sem.confirmSkipped = true;
+  snapshotCurrent();
+  closeBandConfirmModal(false);
+}
+$("bandConfirmLater").addEventListener("click", skipBandConfirm);
+$("bandConfirmClose").addEventListener("click", skipBandConfirm);
+$("bandConfirmModal").addEventListener("click", function(ev){ if (ev.target === this) skipBandConfirm(); });
+window.addEventListener("keydown", function(ev){
+  if (ev.key === "Escape" && !$("bandConfirmModal").hidden){ ev.preventDefault(); skipBandConfirm(); }
+  if (ev.key === "Enter" && !$("bandConfirmModal").hidden && !$("bandConfirmOk").disabled){
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT"){ ev.preventDefault(); $("bandConfirmOk").click(); }
+  }
+});
+/* 読み込み直後の確認キュー: 追加読み込みでも、確認が必要な画像では1枚ずつ提示する。
+   確認済みの組み合わせは提示せず、確認済みの値を適用する。 */
+function processBandConfirmQueue(indices){
+  var chain = Promise.resolve();
+  indices.forEach(function(idx){
+    chain = chain.then(function(){
+      var e = S.images[idx];
+      if (!e || !e.sem || !e.sem.needsConfirm || e.sem.confirmed) return null;
+      var key = bandComboKey(e.filenameMag, e.sem.magnification, e.sem.scaleBarUm);
+      if (key && confirmedBandCombos[key]){
+        applyConfirmedComboToEntry(e, confirmedBandCombos[key]);
+        return null;
+      }
+      snapshotCurrent();
+      restoreEntry(idx);
+      return showBandConfirmModal();
+    });
+  });
+  return chain;
+}
 
 /* ---------------- 画面遷移 ---------------- */
 function setSteps(activeIdx){
@@ -1919,7 +2749,8 @@ function startBaseline(){
 $("restartBtn").addEventListener("click", function(){
   if (!S.imgW) return;
   // v1.6.4：開いているモーダルがあれば先に閉じる（モーダル表示中は背面のツールバーに触れず「押せない」状態になるため）
-  ["shapeModal", "modeModal", "saveModal"].forEach(function(id){ var m = $(id); if (m) m.hidden = true; });
+  if (pendingBandConfirmResolve) closeBandConfirmModal(false);
+  ["shapeModal", "modeModal", "saveModal", "bandConfirmModal"].forEach(function(id){ var m = $(id); if (m) m.hidden = true; });
   // 現在の画像の測定だけをリセットする（読み込んだ画像・スケール・形状設定は保持する）
   S.baseline = []; S.clickPoints = []; S.arc = null; S.sidePoint = null; S.selected = null;
   S.basePoints = []; S.tangents = []; S.normals = []; S.boundaries = []; S.methods = []; S.autoCorrected = [];
@@ -2451,7 +3282,7 @@ function csvEscape(v){
   return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 }
 function csvHeader(){
-  return "point_index,base_x_px,base_y_px,length_px,length_um,n_segments,segments_px,method,scale_um_per_px,image_file,app_version,sample_shape,pipe_diameter_mm,detection_method,sample_label,measure_mode,spacing_px,spacing_um,search_length_um,multi_delta,multi_min_seg_px,multi_min_gap_px,continuity_corrected";
+  return "point_index,base_x_px,base_y_px,length_px,length_um,n_segments,segments_px,method,scale_um_per_px,image_file,app_version,sample_shape,pipe_diameter_mm,detection_method,sample_label,measure_mode,spacing_px,spacing_um,search_length_um,multi_delta,multi_min_seg_px,multi_min_gap_px,continuity_corrected,sem_magnification,sem_detector,sem_accel_voltage_kv,sem_wd_mm,sem_scale_bar_um,scale_source";
 }
 function csvDetectCode(st){
   var mode = (st && (st.detectedMode || st.detectMode)) || "span";
@@ -2484,7 +3315,14 @@ function csvRowsFor(st){
       st.paramDelta != null ? st.paramDelta : "",
       st.paramMinSeg != null ? st.paramMinSeg : "",
       st.paramMinGap != null ? st.paramMinGap : "",
-      (st.autoCorrected && st.autoCorrected[i]) ? "yes" : "no"
+      (st.autoCorrected && st.autoCorrected[i]) ? "yes" : "no",
+      // v1.9.0 情報帯から読み取った撮影条件とスケールの出所（末尾列）
+      csvEscape((st.sem && st.sem.magnification) || ""),
+      csvEscape((st.sem && st.sem.detector) || ""),
+      (st.sem && st.sem.accelKv != null) ? st.sem.accelKv : "",
+      (st.sem && st.sem.wdMm != null) ? st.sem.wdMm : "",
+      (st.sem && st.sem.scaleBarUm != null) ? st.sem.scaleBarUm : "",
+      csvEscape(st.scaleSource || "")
     ].join(","));
   }
   return rows;
@@ -2518,9 +3356,22 @@ function drawAnnotationTo(c, scaleToImage){
     c.setLineDash([]);
   }
 }
+function semConditionLine(){
+  var sem = S.sem || semDefaults();
+  var parts = [];
+  if (sem.detector) parts.push("検出器 " + sem.detector);
+  if (sem.accelKv != null) parts.push("加速電圧 " + sem.accelKv + "kV");
+  if (sem.wdMm != null) parts.push("WD " + sem.wdMm + "mm");
+  if (sem.magnification) parts.push("倍率 " + sem.magnification);
+  if (!parts.length){
+    return "撮影条件：情報帯から読み取れず" +
+      (S.filenameMag && S.filenameMag !== "unknown" ? "（倍率 " + S.filenameMag + " はファイル名から）" : "");
+  }
+  return "撮影条件（情報帯から読み取り）：" + parts.join(" ／ ");
+}
 function buildAnnotatedPngBlob(cb){
   var st = statsSummary();
-  var panelH = 224;
+  var panelH = 252;
   var oc = document.createElement("canvas");
   oc.width = S.imgW; oc.height = S.imgH + panelH;
   var octx = oc.getContext("2d");
@@ -2535,14 +3386,14 @@ function buildAnnotatedPngBlob(cb){
     var b = S.barBBox;
     octx.strokeStyle = "#00bcd4"; octx.lineWidth = 3;
     octx.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
-    scaleText = "スケールバー " + S.barPx + "px = " + S.barUm + "µm（" + S.umPerPx.toFixed(3) + " µm/px、倍率" + S.magnification + (S.barDetected ? "、情報帯から自動検出" : "、手動入力") + "）";
+    scaleText = "スケールバー " + S.barPx + "px = " + S.barUm + "µm（" + S.umPerPx.toFixed(3) + " µm/px、倍率" + (S.magnification !== "unknown" ? S.magnification : "不明") + "、出所：" + scaleSourceLabel(S.scaleSource) + (S.barDetected ? "、バーは情報帯から自動検出" : "、バー長は手動入力") + "）";
     octx.font = "bold 20px sans-serif";
     var tw = octx.measureText(scaleText).width;
     var lx = Math.max(0, Math.min(b.x, S.imgW - tw - 16)), ly = Math.max(0, b.y - 34);
     octx.fillStyle = "rgba(0,60,70,.88)"; octx.fillRect(lx, ly, tw + 16, 28);
     octx.fillStyle = "#ffffff"; octx.fillText(scaleText, lx + 8, ly + 20);
   } else {
-    scaleText = "スケールバー " + S.barPx + "px = " + S.barUm + "µm（" + S.umPerPx.toFixed(3) + " µm/px、倍率" + S.magnification + "、手動入力・検出位置なし）";
+    scaleText = "スケールバー " + S.barPx + "px = " + S.barUm + "µm（" + S.umPerPx.toFixed(3) + " µm/px、倍率" + (S.magnification !== "unknown" ? S.magnification : "不明") + "、出所：" + scaleSourceLabel(S.scaleSource) + "、検出位置なし）";
   }
   // 下部情報パネル：検出過程と結果の要約
   var y0 = S.imgH;
@@ -2553,6 +3404,7 @@ function buildAnnotatedPngBlob(cb){
   var lines = [
     "酸化皮膜厚測定 " + APP_VERSION + "（" + APP_VERSION_DATE + "） ／ 測定日時 " + dt + " ／ 画像 " + S.fileName + (S.label ? " ／ ラベル：" + S.label : ""),
     scaleText,
+    semConditionLine(),
     "試料形状：" + shapeLabel() + (S.shape === "pipe" ? (" ／ パイプ外径 " + (S.pipeDiaMm ? S.pipeDiaMm + " mm" : "未入力") + (S.arc ? (" ／ 基準円 半径 " + S.arc.r.toFixed(1) + " px・中心 (" + S.arc.cx.toFixed(1) + ", " + S.arc.cy.toFixed(1) + ")・残差RMS " + S.arc.rms.toFixed(2) + " px（半径固定の最小二乗フィット）") : "")) : "") + " ／ 基準線：黄色破線、垂線：緑=auto・赤=manual",
     st ? ("膜厚 平均 " + st.mean.toFixed(2) + " µm ± SD " + st.sd.toFixed(2) + " µm（最小 " + st.min.toFixed(2) + " ／ 最大 " + st.max.toFixed(2) + "、垂線 " + st.n + " 本）") : "膜厚：未測定",
     "測定モード：" + (S.mode === "freq" ? "膜厚頻度分布" : "通常測定") + " ／ 垂線間隔 " + (S.paramSpacingPx != null ? S.paramSpacingPx : "—") + " px（" + (S.paramSpacingPx != null ? (S.paramSpacingPx * S.umPerPx).toFixed(2) : "—") + " µm） ／ 最大探索長 " + (S.paramSearchUm != null ? S.paramSearchUm : "—") + " µm",
