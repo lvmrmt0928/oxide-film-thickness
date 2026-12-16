@@ -290,7 +290,7 @@
   <div class="sticky-head" id="stickyHead">
   <div class="topbar">
     <h1>酸化皮膜厚測定<small>SEM断面画像 ・ 半自動（垂線方式）</small></h1>
-    <span class="ver" id="verBadge">v1.7.1 ・ 2026-12-16</span>
+    <span class="ver" id="verBadge">v1.8.0 ・ 2026-12-16</span>
     <div class="filebox">
       <label class="file-label" id="fileLabel"><span id="fileLabelText">📂 画像を開く（複数可）</span><input type="file" id="fileInput" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple></label>
       <span class="fname" id="fileName">画像が選択されていません（ドラッグ＆ドロップでも読み込めます）</span>
@@ -320,7 +320,7 @@
           <button class="tbtn" id="scaleToggleBtn" title="スケールバーのチップ表示／非表示を切り替えます">スケール表示：ON</button>
           <button class="tbtn" id="undoBtn" disabled>↩ 1点戻す (U)</button>
           <button class="tbtn primary" id="confirmBtn" disabled>確定 (Enter)</button>
-          <button class="tbtn danger" id="deletePointBtn" disabled hidden title="選択中の境界点だけを削除します（足点は削除できません）。Delete／Backspaceキーでも削除できます">選択中の点を削除 (Del)</button>
+          <button class="tbtn danger" id="deletePointBtn" disabled hidden title="選択中の垂線の区間（始点〜終点）を削除して膜厚0にします（足点は削除できません）。Delete／Backspaceキーでも削除できます">選択中の区間を削除 (Del)</button>
           <button class="tbtn" id="undoEditBtn" disabled hidden title="直前の点編集（削除・移動・追加）を取り消します">↩ 元に戻す (Ctrl+Z)</button>
           <button class="tbtn danger" id="restartBtn" disabled title="現在の画像の測定（基準線・検出結果・手動修正）を消して、基準線の手順からやり直します。読み込んだ画像とスケール・形状設定は保持されます">最初からやり直し</button>
         </div>
@@ -331,7 +331,7 @@
           <div class="big">ここにSEM断面画像をドロップ</div>
           <p>読み込むと、下部の黒帯（情報帯）からスケールバーを自動検出し、µm換算を行います。そのあと基準線をクリックで指定します。</p>
         </div>
-        <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 右クリック：断続皮膜の区間追加 ／ 点を選択して Delete で削除 ／ Ctrl+Z で元に戻す</div>
+        <div class="zoomhint" id="zoomHint" hidden>二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 始点・終点をドラッグで調整 ／ 膜厚0の垂線は選択して右クリックで復活 ／ 点を選択して Delete で区間削除 ／ Ctrl+Z で元に戻す</div>
         <div class="scale-chip-wrap" id="scaleChipWrap" hidden>
           <button type="button" class="scale-chip" id="scaleChip" aria-expanded="false" title="クリックでスケールバーの拡大図を表示／非表示"><span class="dot" aria-hidden="true"></span><span id="scaleChipText">スケールバー —</span><span class="chev" aria-hidden="true">詳細 ▾</span></button>
           <div class="scale-popup" id="scalePopup" hidden>
@@ -412,7 +412,7 @@
           <dl class="kv"><dt>基準円の半径</dt><dd><span class="mono" id="kvRadius">—</span><details class="mini-det"><summary>計算の詳細</summary><span class="mono" id="kvRadiusDetail">—</span></details></dd><dt>円弧フィット</dt><dd id="kvArcFit">未実施</dd></dl>
         </div>
         <p class="hint" style="font-size:11px;color:var(--ink3);margin:8px 0 0" id="shapeHint">板状：母材端面の両端を2点クリックすると直線として自動確定します。</p>
-        <p class="hint" style="font-size:11px;color:var(--ink3);margin:6px 0 0">試料形状・パイプ外径・測定モードだけをこのブラウザに保存し（localStorage）、次の画像・次回起動でも使います。保存されるのはこの設定のみで、測定データは保存されません。形状の確認画面は最初の読み込み時にだけ出ます。形状・外径・測定パラメータは全画像で共通の設定として、2枚目以降にもそのまま引き継がれます。</p>
+        <p class="hint" style="font-size:11px;color:var(--ink3);margin:6px 0 0">試料形状・パイプ外径・測定モード・検出方式だけをこのブラウザに保存し（localStorage）、次の画像・次回起動でも使います。保存されるのはこの設定のみで、測定データは保存されません。形状の確認画面は最初の読み込み時にだけ出ます。形状・外径・測定パラメータは全画像で共通の設定として、2枚目以降にもそのまま引き継がれます。</p>
         <div class="alert warn" id="shapeStaleBox" hidden style="margin:10px 0 0"><b>形状／外径の変更が未反映です</b><span id="shapeStaleText"></span><button type="button" class="btn" id="shapeRefitBtn" style="margin-top:8px">再フィットする</button></div>
         <button type="button" class="mini-toggle" id="step2HelpToggle" aria-expanded="false">ステップ2のやり方を表示 ▾</button>
         <div class="step2help" id="step2Help" hidden></div>
@@ -448,15 +448,15 @@
           <div class="hint">基準線確定直後のポップアップでも選択可能。モードで垂線間隔のプリセット切替（間隔は下で変更可能）。頻度分布モードでは結果に膜厚ヒストグラム表示。</div>
         </div>
         <div class="row2">
-          <div class="field" style="grid-column:1/-1"><label for="detectModeSelect">初期検出の方式</label><select id="detectModeSelect"><option value="multi" selected>母材側から検出＋自動多区間（推奨・v1.4.0）：母材輝度を基準に皮膜／母材を分類し、離散的な皮膜の島も複数区間として自動検出する</option><option value="substrate">母材側から検出（単一境界）：探索範囲の遠端＝母材から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を境界にする</option><option value="baseline">従来方式：基準線側から最初に閾値を超えた点</option></select><div class="hint">皮膜が垂線上で途切れている（離散的・島状）場合は「自動多区間」が有効で、手動の右クリック区間追加を減らせます。方式はCSV・注釈画像に記録されます（自動多区間＝substrate-side-multi）。</div></div>
+          <div class="field" style="grid-column:1/-1"><label for="detectModeSelect">初期検出の方式</label><select id="detectModeSelect"><option value="span" selected>始点〜終点（非連続部を含む・既定・推奨）：各垂線で皮膜の始点と終点だけを決め、途中の非連続部も膜厚に含める</option><option value="multi">自動多区間（非連続部を除く）：母材輝度を基準に皮膜／母材を分類し、離散的な皮膜の島を複数区間として自動検出して合計する</option><option value="substrate">母材側から検出（単一境界）：探索範囲の遠端＝母材から基準線へ逆向きに走査し、母材→皮膜の大きな明度変化を境界にする</option><option value="baseline">従来方式：基準線側から最初に閾値を超えた点</option></select><div class="hint">既定の「始点〜終点」は、皮膜が垂線上で途切れていてもその部分を含めて膜厚とする方式です（断面の奥／手前方向では皮膜は連続していると考えてよいため）。途切れた部分を除いて区間合計したい場合は「自動多区間」を選んでください。方式はCSV・注釈画像に記録されます（始点〜終点＝substrate-side-span、自動多区間＝substrate-side-multi）。</div></div>
           <div class="field"><label for="spacingInput">垂線の間隔（px）</label><input type="number" id="spacingInput" value="45" min="1" step="1"></div>
           <div class="field"><label for="spacingUmInput">垂線の間隔（µm）</label><input type="number" id="spacingUmInput" min="0" step="any" placeholder="スケール確定後に連動"></div>
           <div class="field"><label for="searchInput">最大探索長（µm）</label><input type="number" id="searchInput" value="50" min="1" step="1"></div>
           <div class="field"><label for="smoothInput">平滑化窓（px）</label><input type="number" id="smoothInput" value="5" min="1" step="2"></div>
           <div class="field"><label for="ratioInput">境界の閾値（最大勾配比）</label><input type="number" id="ratioInput" value="0.4" min="0.05" max="1" step="0.05"></div>
-          <div class="field"><label for="deltaInput">多区間：閾値の強さ Δ（輝度差）</label><input type="number" id="deltaInput" value="18" min="4" max="120" step="1"><div class="hint">母材よりこの値以上暗い画素を皮膜とみなします（戻り側はその約55%で判定するヒステリシス）。小さいほど拾いやすく、大きいほど厳しくなります。自動多区間方式でのみ使います。</div></div>
-          <div class="field"><label for="minSegInput">多区間：最小区間長（px）</label><input type="number" id="minSegInput" value="3" min="1" max="50" step="1"><div class="hint">これより短い皮膜区間はノイズ（母材内の小さな異物など）として除去します。</div></div>
-          <div class="field"><label for="minGapInput">多区間：最小ギャップ長（px）</label><input type="number" id="minGapInput" value="3" min="1" max="50" step="1"><div class="hint">これより短い母材ギャップは皮膜区間に吸収し、区間を分けません。</div></div>
+          <div class="field"><label for="deltaInput">閾値の強さ Δ（輝度差）</label><input type="number" id="deltaInput" value="18" min="4" max="120" step="1"><div class="hint">母材よりこの値以上暗い画素を皮膜とみなします（戻り側はその約55%で判定するヒステリシス）。小さいほど拾いやすく、大きいほど厳しくなります。始点〜終点／自動多区間方式で使います。</div></div>
+          <div class="field"><label for="minSegInput">最小区間長（px）</label><input type="number" id="minSegInput" value="3" min="1" max="50" step="1"><div class="hint">これより短い皮膜区間はノイズ（母材内の小さな異物など）として除去します。</div></div>
+          <div class="field"><label for="minGapInput">多区間：最小ギャップ長（px）</label><input type="number" id="minGapInput" value="3" min="1" max="50" step="1"><div class="hint" id="minGapHint">これより短い母材ギャップは皮膜区間に吸収し、区間を分けません。</div></div>
         </div>
         <p class="hint" style="font-size:11.5px;color:var(--ink2);margin:2px 0 0" id="spacingInfo">基準線を確定すると、生成される垂線の本数の目安がここに表示されます。</p>
         <div class="alert warn" id="spacingWarn" hidden style="margin:8px 0 0"><b>垂線が非常に多くなります</b><span id="spacingWarnText"></span></div>
@@ -476,8 +476,8 @@
           <li><b>複数画像：</b>右上のボタンは、画像が未読込のときだけ大きな「画像を開く（複数可）」で、読み込み後は小さな「画像を追加」に変わります。「画像を追加」で選んだ画像は置き換えではなくリストの末尾に追加され、現在の画像と測定状態はそのまま保持されます（表示は切り替わりません。追加したことは右上に表示されます）。追加した画像も「次の画像へ」の対象になります。複数枚読み込むと、右パネルの結果サマリーの下と測定結果の下に「次の画像へ」ボタンと現在位置（例：2 / 5枚目）が出ます。押すと次の画像の状態を復元します（未測定なら基準線から、測定済みなら結果表示）。最後の画像ではボタンは「最後の画像」となり押せません。1枚だけのときは表示されません。戻る場合は右の「読み込み画像」から選択してください。次の画像へ進むとき、形状確認は出しません（形状は保存済み設定を引き継ぎます）。</li>
           <li><b>手順4：</b>境界点を直接<b>ドラッグ＆ドロップ</b>で移動できます。移動はその点の<b>垂線方向だけ</b>に拘束され、マウスを横に動かしても点は垂線から外れません。クリックで選択（黄色）→ 別の場所をクリック、でも移動できます（クリック位置は垂線へ射影されます）。選択中は<b>矢印キー</b>で垂線方向の距離を調整できます（上／右で＋1px、下／左で−1px、<kbd>Shift</kbd>＋矢印で10px）。</li>
           <li>基準線上の<b>足点は移動できません</b>（クリックはその垂線を選択するだけです）。境界点は<b>基準線を越えて反対側へも</b>ドラッグできます（膜厚は区間の長さの合計として計算されます）。</li>
-          <li>皮膜が途切れている箇所は、点を選択中に<b>右クリック</b>で境界点を追加すると、区間が交互に合計されます。</li>
-          <li><b>点の削除：</b>消したい境界点を選択して <kbd>Delete</kbd>／<kbd>Backspace</kbd> を押すか、ツールバーの「選択中の点を削除」ボタンを押してください。その点だけが消え、残りの点で区間と膜厚が再計算されます。点を全部消した垂線は膜厚0（区間なし）になります。基準線上の足点は削除できません。誤って消した場合は <kbd>Ctrl</kbd>＋<kbd>Z</kbd>（Macは <kbd>Cmd</kbd>＋<kbd>Z</kbd>）または「元に戻す」ボタンで、直前の削除・移動・追加を取り消せます（履歴は最大50件）。</li>
+          <li><b>始点〜終点方式（既定）：</b>各垂線には始点と終点の2点だけがあり、途中の非連続部も膜厚に含めます。始点・終点ともドラッグ／クリック／矢印キーで垂線方向に移動でき、交差したら自動で並べ替えます。右クリックの区間追加は行いません（膜厚0の垂線を選択して右クリックすると始点・終点を置いて復活できます）。<b>自動多区間方式：</b>皮膜が途切れている箇所は、点を選択中に<b>右クリック</b>で境界点を追加すると、区間が交互に合計されます。</li>
+          <li><b>点の削除：</b>消したい境界点を選択して <kbd>Delete</kbd>／<kbd>Backspace</kbd> を押すか、ツールバーの削除ボタン（始点〜終点方式では「選択中の区間を削除」、自動多区間方式では「選択中の点を削除」）を押してください。始点〜終点方式ではその垂線の区間全体が消えて膜厚0になり、自動多区間方式ではその点だけが消えて残りの点で区間と膜厚が再計算されます（点を全部消した垂線は膜厚0・区間なし）。基準線上の足点は削除できません。誤って消した場合は <kbd>Ctrl</kbd>＋<kbd>Z</kbd>（Macは <kbd>Cmd</kbd>＋<kbd>Z</kbd>）または「元に戻す」ボタンで、直前の削除・移動・追加を取り消せます（履歴は最大50件）。</li>
           <li><kbd>Esc</kbd>で選択解除。<b>トラックパッド：</b>二本指スクロールは画面移動（パン）で、拡大縮小はしません。ピンチ操作（または <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイール）だけが段階ズーム（1.25倍刻み、アニメーションなし）です。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を押して「スクロール：ズーム」に切り替えてください。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも画面を移動できます。拡大中も画像は表示枠から完全に出ていかず、画像端で止まります。</li>
           <li><b>スケールバー確認：</b>画面右上の小さなチップ（例「スケールバー 53px = 10µm」）が常時表示です。チップをクリックしたときだけ情報帯の拡大図（検出枠つき）が小さく表示され、×ボタンや再クリックで閉じられます。チップ自体はツールバーの「スケール表示」ボタンで表示／非表示を切り替えられます。</li>
           <li><b>スケールについて：</b>スケールは読み込み時に自動検出され、確定すればそのまま基準線の手順へ進みます（「スケール確認」という手順はありません）。自動検出できなかった場合に限り、上部に案内が出ます。その場合は右パネル「スケール換算」でバーの長さ（px）と実長（µm）を入力し「スケールを適用」を押してください。検出結果の確認・手動修正は、右パネルのスケール換算とチップ表示でいつでも行えます。</li>
@@ -487,7 +487,7 @@
       </div>
     </aside>
   </div>
-  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.7.1（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
+  <footer class="app-footer"><span class="foot-left">酸化皮膜厚測定 <span class="mono" id="verFoot">v1.8.0（2026-12-16）</span> ／ 画像はこのブラウザ内だけで処理</span><button type="button" class="about-link" id="aboutOpenBtn">このツールについて</button></footer>
 </div>
 
 <!-- v1.7.0 このツールについて：単一HTML内の埋め込みページ。測定状態は保持したまま表示／非表示を切り替える -->
@@ -495,11 +495,11 @@
   <div class="about-inner">
     <div class="about-head">
       <h2 id="aboutTitle">このツールについて</h2>
-      <span class="about-ver">v1.7.1 ・ 2026-12-16</span>
+      <span class="about-ver">v1.8.0 ・ 2026-12-16</span>
       <button type="button" class="about-back" id="aboutCloseBtnTop">← 測定画面に戻る</button>
     </div>
     <div class="about-body">
-      <p style="margin-top:10px">SEM断面画像から酸化皮膜の厚さを半自動で測るツール。基準線（母材端面）から皮膜側へ垂線を引き、各垂線上の皮膜区間の長さの合計を膜厚とする。処理はすべてこのブラウザの中で行い、外部送信はしない。</p>
+      <p style="margin-top:10px">SEM断面画像から酸化皮膜の厚さを半自動で測るツール。基準線（母材端面）から皮膜側へ垂線を引き、各垂線では皮膜の始点と終点を決め、その距離を膜厚とする（途中の非連続部も含む。非連続部を除いて区間合計する方式も選択可）。処理はすべてこのブラウザの中で行い、外部送信はしない。</p>
 
       <section aria-labelledby="aboutHowtoH">
         <h3 id="aboutHowtoH">使い方の概要</h3>
@@ -514,9 +514,11 @@
 
       <section aria-labelledby="aboutDetectH">
         <h3 id="aboutDetectH">検出方式</h3>
-        <p>検出方式は3通りから選べる。右パネル「測定パラメータ」の「初期検出の方式」で切り替え、方式はCSVと注釈画像に記録される。</p>
-        <h4>母材側から検出＋自動多区間（既定・推奨、substrate-side-multi、v1.4.0）</h4>
-        <p>垂線プロファイルを探索遠端の母材輝度を基準に皮膜／母材へ分類する。ヒステリシス付き閾値 Δ（戻り側は Δ×0.55）を使い、最小区間長より短い区間と最小ギャップ長より短いギャップを除去・吸収して、離散的な皮膜の島も複数区間として自動検出する。境界は勾配最大点で精密化する。1本の垂線に複数区間がある場合、膜厚はその垂線上の全区間の長さの合計とする。ヒストグラム・平均・SD・CSVの <span class="mono">length_um</span> も同じ合計値を使う。</p>
+        <p>検出方式は4通りから選べる。右パネル「測定パラメータ」の「初期検出の方式」で切り替え、方式はCSV（<span class="mono">detection_method</span>列）と注釈画像に記録される。選択した方式は全画像共通の設定として引き継がれ、このブラウザにも設定として保存される。</p>
+        <h4>始点〜終点（非連続部を含む、既定・推奨、substrate-side-span、v1.8.0）</h4>
+        <p>各垂線では皮膜の始点と終点の2点だけを決め、膜厚はその距離とする。途中で皮膜が途切れている（非連続な）部分も膜厚に含める。試料の断面を見ているため、断面の奥／手前方向では酸化皮膜は連続していると考えてよい、というのがこの方式の根拠である。始点はその垂線上で検出された皮膜の最も基準線に近い側の端（皮膜が基準線に接していれば距離0、離れた島だけの場合は島の手前端で、基準線から島までの距離は含めない）、終点は最も遠い側の皮膜の端とする。検出自体は下記の自動多区間と同じ分類（母材輝度基準のヒステリシス分類 Δ、最小区間長によるノイズ島の除外、勾配最大点での境界精密化、保守的な連続性補正）で行い、得られた区間の最初と最後を始点・終点とする。最小ギャップ長はこの方式では使わない。皮膜が検出されない垂線は膜厚0・区間数0としてCSVに記録される。統計・ヒストグラム・CSVの <span class="mono">length_um</span> は始点〜終点の長さを使い、<span class="mono">n_segments</span>=1、<span class="mono">segments_px</span> は「始点-終点」の1区間になる。</p>
+        <h4>自動多区間（非連続部を除く、substrate-side-multi、v1.4.0）</h4>
+        <p>垂線プロファイルを探索遠端の母材輝度を基準に皮膜／母材へ分類する。ヒステリシス付き閾値 Δ（戻り側は Δ×0.55）を使い、最小区間長より短い区間と最小ギャップ長より短いギャップを除去・吸収して、離散的な皮膜の島も複数区間として自動検出する。境界は勾配最大点で精密化する。1本の垂線に複数区間がある場合、膜厚はその垂線上の全区間の長さの合計（非連続部を除く）とする。ヒストグラム・平均・SD・CSVの <span class="mono">length_um</span> も同じ合計値を使う。</p>
         <h4>連続性補正</h4>
         <p>近傍の中央値から孤立して大きく外れ、かつプロファイル上の根拠が弱い点だけを、隣接パターンで置き換える保守的な補正を行う。補正した点は結果欄とCSV末尾列 <span class="mono">continuity_corrected</span> で分かる。</p>
         <h4>従来の単一境界方式</h4>
@@ -532,8 +534,9 @@
         <ul>
           <li><b>境界点の移動：</b>ドラッグ、クリックで選択して別の場所をクリック、または選択中に矢印キーで調整する。移動はその点の垂線方向だけに拘束され、横方向にはずれない。矢印キーは上／右で距離＋、下／左で距離−（<kbd>Shift</kbd>＋矢印で10px）。境界点は基準線を越えて反対側へも動かせる。</li>
           <li><b>足点：</b>基準線上の足点は移動・削除できない。クリックはその垂線を選択するだけ。</li>
-          <li><b>区間の追加：</b>皮膜が途切れている箇所は、点を選択中に右クリックで境界点を追加する。区間は交互に合計される。</li>
-          <li><b>点の削除：</b>境界点を選択して <kbd>Delete</kbd>／<kbd>Backspace</kbd>、または「選択中の点を削除」ボタン。その点だけが消え、残りの点で区間・膜厚・統計・ヒストグラムを再計算する。全点削除時は膜厚0・区間数0としてCSVにも記録される。</li>
+          <li><b>始点・終点の調整（既定方式）：</b>各垂線の始点と終点をドラッグ、クリックで選択して別の場所をクリック、または矢印キーで垂線方向に移動する。始点と終点が交差したら距離順に並べ替え、膜厚はその距離で計算する。右クリックの区間追加は行わない。膜厚0の垂線は、その垂線（足点）を選択して右クリックすると始点・終点を置いて復活できる。</li>
+          <li><b>区間の追加（自動多区間方式）：</b>皮膜が途切れている箇所は、点を選択中に右クリックで境界点を追加する。区間は交互に合計される。</li>
+          <li><b>点の削除：</b>境界点を選択して <kbd>Delete</kbd>／<kbd>Backspace</kbd>、または削除ボタン（始点〜終点方式では「選択中の区間を削除」、自動多区間方式では「選択中の点を削除」）。始点〜終点方式ではその垂線の区間全体が消えて膜厚0になり、自動多区間方式ではその点だけが消えて残りの点で区間・膜厚・統計・ヒストグラムを再計算する。全点削除時は膜厚0・区間数0としてCSVにも記録される。</li>
           <li><b>元に戻す：</b><kbd>Ctrl</kbd>＋<kbd>Z</kbd>（Macは <kbd>Cmd</kbd>＋<kbd>Z</kbd>）または「元に戻す」ボタンで、直前の削除・移動・追加を取り消せる。履歴は最大50件。<kbd>U</kbd> は手順2で1点戻す。<kbd>Esc</kbd> で選択解除。</li>
           <li><b>表示の移動・拡大：</b>二本指スクロールは画面移動（パン）、ピンチまたは <kbd>Ctrl</kbd>／<kbd>Cmd</kbd>＋ホイールは段階ズーム（1.25倍刻み）。何もない所のドラッグ／<kbd>Space</kbd>＋ドラッグ／中ボタンでも移動できる。拡大中も画像は表示枠から完全に出ていかず、画像端で止まる。画像ファイルは画面のどこへドロップしても読み込め、初回は試料形状確認が出る（追加ドロップでは出ない）。マウスホイールでズームしたい場合はツールバーの「スクロール：パン」を「スクロール：ズーム」に切り替える。</li>
           <li><b>スケールバー確認：</b>画面右上のチップ（例「スケールバー 53px = 10µm」）をクリックすると情報帯の拡大図が表示される。ツールバーの「スケール表示」でチップ自体の表示／非表示を切り替える。</li>
@@ -545,7 +548,7 @@
       <section aria-labelledby="aboutDataH">
         <h3 id="aboutDataH">保存されるもの・されないもの</h3>
         <ul>
-          <li><b>保存されるもの（このブラウザの localStorage）：</b>試料形状、パイプ外径、測定モードなど設定のみ。次の画像・次回起動でも使うために保持する。</li>
+          <li><b>保存されるもの（このブラウザの localStorage）：</b>試料形状、パイプ外径、測定モード、検出方式など設定のみ。次の画像・次回起動でも使うために保持する。</li>
           <li><b>保存されないもの：</b>測定データ、読み込んだ画像そのもの。ページを閉じると測定状態は残らない。必要な結果は「保存」から書き出す。</li>
           <li><b>保存で書き出すもの：</b>測定CSV、注釈PNG。膜厚頻度分布モードではヒストグラムCSVとヒストグラム画像PNGも選べる。保存先フォルダを選び、保存するものをチェックで選ぶ（初期状態は全てON）。複数画像では対象を「この画像のみ／測定済みの全画像」から選べる。</li>
           <li><b>外部送信：</b>なし。画像はこのブラウザの中だけで処理し、サーバーへ送信・保存されることはない。</li>
@@ -555,6 +558,8 @@
 
       <section class="changelog" aria-labelledby="aboutHistoryH">
         <h3 id="aboutHistoryH">変更履歴</h3>
+        <h4>v1.8.0（2026-12-16）</h4>
+        <p>検出方式の既定を「始点〜終点（非連続部を含む）」に変更した。各垂線では皮膜の始点と終点の2点だけを持ち、途中で皮膜が途切れている部分も膜厚に含める（試料の断面を見ているため、断面の奥／手前方向では酸化皮膜は連続していると考えてよいため）。始点は基準線に最も近い皮膜の端（接していれば距離0、離れた島だけの場合は島の手前端で、基準線から島までの距離は含めない）、終点は最も遠い皮膜の端とする。検出は従来の自動多区間分類（母材輝度基準のヒステリシス分類 Δ、最小区間長によるノイズ島の除外、勾配最大点での境界精密化、連続性補正）を再利用し、最小ギャップ長はこの方式では使わない（パラメータ欄は方式に応じて無効表示になる。値は保持される）。手動修正は始点・終点のドラッグ／クリック／矢印キーで、交差したら距離順に並べ替える。Delete／「選択中の区間を削除」でその垂線の区間全体を削除して膜厚0にでき、膜厚0の垂線は選択して右クリックで始点・終点を置いて復活できる。右クリックの区間追加はこの方式では行わない。従来の自動多区間方式は「自動多区間（非連続部を除く）」として選択肢に残し、単一境界の2方式も従来どおり選択できる。選択した方式は全画像共通の設定として引き継ぎ、設定としてこのブラウザにも保存する（旧版では方式を保存していなかったため、初回は新既定の始点〜終点方式で始まる）。CSVの列構成は不変で、方式は <span class="mono">detection_method</span> 列に substrate-side-span と記録され、<span class="mono">n_segments</span>=1・<span class="mono">segments_px</span> は「始点-終点」になる。</p>
         <h4>v1.7.1（2026-12-16）</h4>
         <p>3点を直した。①ドラッグ＆ドロップ：画像欄だけでなく画面のどこへ落としても読み込めるようにし、初回読み込み時はファイル選択時と同じ試料形状確認ポップアップを出すようにした（既に画像がある状態での追加ドロップは従来どおり追加扱いで、ポップアップは出さず現在の画像・測定状態・全画像共通設定を保持する。初回は1枚目を表示する）。②画像の移動（パン）：拡大時も画像が表示枠から完全に出ていかないよう、パン量を画像端で止まる範囲に制限した。ズーム・全体表示・画像切替・画面サイズ変更でも同じ制限を適用する。③上部固定：タイトル・ステップタブ・「今やること」案内バーを上部に固定し、ページを下へスクロールしても常に見えるようにした（形状確認・モード選択・保存・説明ページの表示時はそちらが前面に出る）。</p>
         <h4>v1.7.0（2026-12-13）</h4>
@@ -601,7 +606,7 @@
       <label><input type="radio" name="shapeModalShape" value="free">自由<small>ポリライン</small></label>
     </div>
     <div class="field" id="shapeModalDiaField" hidden style="margin-top:10px;margin-bottom:0"><label for="shapeModalDia">パイプ外径（mm、分かる場合）</label><input type="number" id="shapeModalDia" min="0" step="any" placeholder="例：10"><div class="hint">入力時：外径とスケールから基準円の半径を自動計算。空欄時：自由ポリラインで測定。値は右パネルで変更可能。</div></div>
-    <p class="hint" style="font-size:11px;color:var(--ink3);margin:10px 0 0">試料形状・パイプ外径・測定モードだけをこのブラウザに保存し、次の画像・次回起動でも使います（保存されるのはこの設定のみで、測定データは保存されません）。形状と外径は後から右パネルでも変更できます。</p>
+    <p class="hint" style="font-size:11px;color:var(--ink3);margin:10px 0 0">試料形状・パイプ外径・測定モード・検出方式だけをこのブラウザに保存し、次の画像・次回起動でも使います（保存されるのはこの設定のみで、測定データは保存されません）。形状と外径は後から右パネルでも変更できます。</p>
     <div class="modal-btns"><button type="button" class="btn primary" id="shapeModalOk">この形状で開始</button></div>
   </div>
 </div>
@@ -684,7 +689,7 @@
    酸化皮膜厚測定 — measure_thickness.py のブラウザ移植
    ============================================================ */
 var SCALE_REF = { "x200": 100.0, "x500": 10.0, "x2000": 10.0 }; // scale_reference.json 初期値（セッション内で更新）
-var APP_VERSION = "v1.7.1";
+var APP_VERSION = "v1.8.0";
 var APP_VERSION_DATE = "2026-12-16";
 
 var S = {
@@ -713,7 +718,9 @@ var S = {
   searchLenPx: 0,
   selected: null,      // {i,k}
   label: "",
-  detectMode: "multi",
+  detectMode: "span",   // span（始点〜終点・既定）| multi（自動多区間）| substrate | baseline
+  boundaryModel: "span", // 現在の boundaries の解釈：span=[始点,終点]の2点 / segments=区間の交互解釈（画像ごとに保持）
+  detectedMode: "",      // 現在の boundaries を生成した検出方式（画像ごとに保持。CSV・注釈の記録用）
   mode: "normal",      // normal | freq（膜厚頻度分布）
   paramSpacingPx: 45, paramSearchUm: 50,
   dragging: null,      // {i,k,moved}
@@ -1056,16 +1063,42 @@ function applyContinuityCorrection(p){
   }
 }
 function detectModeLabel(){
-  if (S.detectMode === "baseline") return "baseline-side (従来方式：基準線側から最初に閾値を超えた点)";
-  if (S.detectMode === "multi") return "substrate-side-multi (母材側から検出＋自動多区間：母材輝度基準のヒステリシス分類＋最小区間／ギャップ長、境界は勾配最大で精密化)";
+  var mode = S.detectedMode || S.detectMode;
+  if (mode === "span") return "substrate-side-span (始点〜終点：非連続部も含め、各垂線で皮膜の始点と終点の距離を膜厚とする)";
+  if (mode === "baseline") return "baseline-side (従来方式：基準線側から最初に閾値を超えた点)";
+  if (mode === "multi") return "substrate-side-multi (自動多区間：非連続部を除く。母材輝度基準のヒステリシス分類＋最小区間／ギャップ長、境界は勾配最大で精密化)";
   return "substrate-side (母材側から逆向き走査：母材→皮膜の明度変化＋持続条件)";
 }
 function detectMethodCode(){
-  if (S.detectMode === "baseline") return "baseline-side";
-  if (S.detectMode === "multi") return "substrate-side-multi";
+  var mode = S.detectedMode || S.detectMode;
+  if (mode === "span") return "substrate-side-span";
+  if (mode === "baseline") return "baseline-side";
+  if (mode === "multi") return "substrate-side-multi";
   return "substrate-side";
 }
-function segmentsFromBoundaries(boundaries){
+/* 画像ごとの boundaries 解釈モデル。検出方式の選択（全画像共通）とは別に、
+   その画像を測定した時点のモデルで解釈する（方式を切り替えても既存の測定が崩れないため）。 */
+function modelOf(st){
+  if (st && st.boundaryModel) return st.boundaryModel;
+  return ((st && (st.detectedMode || st.detectMode)) === "span") ? "span" : "segments";
+}
+/* v1.8.0 始点〜終点方式：多区間検出の結果を [最初の区間の開始, 最後の区間の終了] の2点に畳む。
+   途中の非連続（母材ギャップ）も膜厚に含める。長さ0の先行区間（基準線に接しない島の表現）は
+   除外するので、離れた島だけの場合は始点＝島の手前端になり、基準線から島までの距離は含めない。
+   皮膜区間が無ければ []（膜厚0・区間数0）。 */
+function foldToSpan(boundaries){
+  var pairs = segmentsFromBoundaries(boundaries).filter(function(pr){ return pr[1] > pr[0]; });
+  if (!pairs.length) return [];
+  return [pairs[0][0], pairs[pairs.length - 1][1]];
+}
+function segmentsFromBoundaries(boundaries, model){
+  if (model === "span"){
+    // v1.8.0 始点〜終点方式：boundaries は [始点, 終点] の2点（距離順）。
+    // 区間はその1つだけで、途中の非連続部も膜厚に含める。空配列は膜厚0・区間なし。
+    if (!boundaries || boundaries.length < 2) return [];
+    var a = boundaries[0], b = boundaries[1];
+    return [[Math.min(a, b), Math.max(a, b)]];
+  }
   // 基準点 0 を含めて全体をソートする（境界点が基準線の反対側＝負の距離にある場合も正しく区間化するため）。
   // 区間は [0, b0], [b1, b2], ... と交互に解釈し、膜厚は各区間の絶対長さの合計とする。
   var full = [0].concat(boundaries.slice()).sort(function(a,b){return a-b;});
@@ -1339,7 +1372,9 @@ function snapshotCurrent(){
   e.shape = S.shape;
   e.pipeDiaMm = (diaNow > 0) ? diaNow : null;
   e.pipeRadiusPx = S.pipeRadiusPx;
-  e.detectMode = S.detectMode;
+  e.detectMode = S.detectedMode || S.detectMode; // CSV記録用：その画像を測定した方式
+  e.detectedMode = S.detectedMode;
+  e.boundaryModel = S.boundaryModel;
   e.mode = S.mode;
   e.paramSpacingPx = S.paramSpacingPx;
   e.paramSearchUm = S.paramSearchUm;
@@ -1373,7 +1408,10 @@ function restoreEntry(idx){
   $("barUmInput").value = e.barUmInput != null ? e.barUmInput : (S.barUm != null ? S.barUm : "");
   // 垂線間隔・最大探索長・平滑化・閾値・多区間パラメータの入力欄も変更しない（共通設定として引き継ぐ）
   document.querySelectorAll('input[name="mode"]').forEach(function(r){ r.checked = (r.value === (S.mode || "normal")); });
-  $("detectModeSelect").value = S.detectMode || "multi";
+  // boundaries の解釈モデルと測定方式は画像ごとに復元する（検出方式の選択自体は全画像共通のまま）
+  S.boundaryModel = e.boundaryModel || ((e.detectedMode || e.detectMode) === "span" ? "span" : "segments");
+  S.detectedMode = e.detectedMode || "";
+  $("detectModeSelect").value = S.detectMode || "span";
   $("labelInput").value = S.label || "";
   $("fileName").textContent = S.fileName;
   $("emptyState").style.display = "none";
@@ -1507,7 +1545,9 @@ function processImage(img, name){
   clearShapeStale();
   S.baseline = []; S.clickPoints = []; S.sidePoint = null; S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = []; S.selected = null; S.history = []; S.dragStartSnapshot = null;
   S.label = S.stem;
-  S.detectMode = $("detectModeSelect").value || "multi";
+  S.detectMode = $("detectModeSelect").value || "span";
+  S.detectedMode = "";
+  S.boundaryModel = (S.detectMode === "span") ? "span" : "segments";
   var modeEl0 = document.querySelector('input[name="mode"]:checked');
   if (modeEl0) S.mode = modeEl0.value;
   $("fileName").textContent = name;
@@ -1575,7 +1615,7 @@ function saveShapeSettings(){
   try {
     var modeEl = document.querySelector('input[name="mode"]:checked');
     var mode = modeEl ? modeEl.value : (S.mode || "normal");
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ shape: S.shape, pipeDia: $("pipeDiaInput").value || "", mode: mode }));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ shape: S.shape, pipeDia: $("pipeDiaInput").value || "", mode: mode, detectMode: S.detectMode || "span" }));
   } catch (e) { /* 保存できない環境ではセッション内のみで保持する */ }
 }
 function loadShapeSettings(){
@@ -1589,6 +1629,12 @@ function loadShapeSettings(){
       document.querySelectorAll('input[name="shape"]').forEach(function(r){ r.checked = (r.value === S.shape); });
     }
     if (o.pipeDia != null && o.pipeDia !== "") $("pipeDiaInput").value = o.pipeDia;
+    // v1.8.0：検出方式も設定として保存・復元する。旧版の設定には detectMode が無いため、
+    // その場合は新既定の「始点〜終点（span）」のまま始める（旧既定の多区間へは戻さない）。
+    if (o.detectMode === "span" || o.detectMode === "multi" || o.detectMode === "substrate" || o.detectMode === "baseline"){
+      S.detectMode = o.detectMode;
+      $("detectModeSelect").value = S.detectMode;
+    }
     if (o.mode === "normal" || o.mode === "freq"){
       S.mode = o.mode;
       document.querySelectorAll('input[name="mode"]').forEach(function(r){ r.checked = (r.value === S.mode); });
@@ -1843,9 +1889,15 @@ function updatePhaseUI(){
     ub.disabled = false; ub.textContent = "↩ 基準線に戻る";
   } else if (S.phase === "correct"){
     setSteps(3);
-    setMsg("検出結果を確認・修正（ドラッグ／矢印キー、右クリックで区間追加、Deleteで削除）", "");
+    setMsg(S.boundaryModel === "span"
+      ? "始点・終点をドラッグで調整（矢印キー可、Deleteで区間削除、膜厚0の垂線は選択して右クリックで復活）"
+      : "検出結果を確認・修正（ドラッグ／矢印キー、右クリックで区間追加、Deleteで削除）", "");
     ub.style.display = "none"; cb.style.display = "none";
   }
+  var zh = $("zoomHint");
+  if (zh) zh.textContent = (S.boundaryModel === "span")
+    ? "二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 始点・終点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 膜厚0の垂線は選択して右クリックで復活 ／ 点を選択して Delete で区間削除 ／ Ctrl+Z で元に戻す"
+    : "二本指スクロール：画面移動 ／ ピンチ・Ctrl+ホイール：段階ズーム ／ 境界点をドラッグ：垂線方向のみ移動 ／ 選択中は矢印キーで垂線方向に微調整 ／ 右クリック：断続皮膜の区間追加 ／ 点を選択して Delete で削除 ／ Ctrl+Z で元に戻す";
   updateEditButtons();
   $("redetectBtn").disabled = S.phase !== "correct";
   updateSpacingInfo();
@@ -1857,6 +1909,7 @@ function startBaseline(){
   clearShapeStale();
   S.phase = "baseline"; S.baseline = []; S.clickPoints = []; S.arc = null; S.sidePoint = null; S.selected = null;
   S.basePoints = []; S.boundaries = []; S.methods = []; S.autoCorrected = []; S.history = []; S.dragStartSnapshot = null;
+  S.detectedMode = ""; // 測定をリセットしたら、方式の記録も次の検出で付け直す
   $("belowResults").hidden = true;
   $("resultBar").hidden = true;
   updateShapeUI();
@@ -1985,9 +2038,33 @@ $("modeModalClose").addEventListener("click", closeModeModal);
 $("modeModal").addEventListener("click", function(ev){ if (ev.target === this) closeModeModal(); });
 
 /* ---------------- 垂線生成＋自動検出 ---------------- */
-$("detectModeSelect").addEventListener("change", function(){ S.detectMode = this.value; });
+$("detectModeSelect").addEventListener("change", function(){
+  S.detectMode = this.value;
+  saveShapeSettings(); // 検出方式は設定として保存し、全画像・次回起動に引き継ぐ
+  updateDetectParamVisibility();
+});
+/* v1.8.0：パラメータ欄を方式に応じて整理する。使わない欄は無効表示にし、値は消さない。
+   Δ・最小区間長は始点〜終点／自動多区間、最小ギャップ長は自動多区間のみ、
+   境界の閾値（最大勾配比）は単一境界2方式のみで使う。 */
+function updateDetectParamVisibility(){
+  var mode = $("detectModeSelect").value || S.detectMode || "span";
+  var useClass = (mode === "span" || mode === "multi");
+  var map = { deltaInput: useClass, minSegInput: useClass, minGapInput: mode === "multi", ratioInput: !useClass };
+  Object.keys(map).forEach(function(id){
+    var el = $(id); if (!el) return;
+    el.disabled = !map[id];
+    var f = el.closest ? el.closest(".field") : null;
+    if (f) f.style.opacity = map[id] ? "" : "0.45";
+  });
+  var hint = $("minGapHint");
+  if (hint) hint.textContent = (mode === "multi")
+    ? "これより短い母材ギャップは皮膜区間に吸収し、区間を分けません。"
+    : (mode === "span"
+      ? "始点〜終点方式では使いません（非連続部も膜厚に含めるため）。値は保持されます。"
+      : "自動多区間方式でのみ使います。値は保持されます。");
+}
 function params(){
-  S.detectMode = $("detectModeSelect").value || "multi";
+  S.detectMode = $("detectModeSelect").value || "span";
   var modeEl = document.querySelector('input[name="mode"]:checked');
   if (modeEl) S.mode = modeEl.value;
   var p = {
@@ -2023,8 +2100,12 @@ function runDetection(){
   S.searchLenPx = p.searchUm / S.umPerPx;
   S.boundaries = []; S.methods = []; S.autoCorrected = [];
   for (var i = 0; i < S.basePoints.length; i++){
-    if (S.detectMode === "multi"){
-      S.boundaries.push(detectMultiSegments(S.basePoints[i], S.normals[i], S.searchLenPx, p.smooth, p));
+    if (S.detectMode === "span" || S.detectMode === "multi"){
+      // 始点〜終点方式でも分類は自動多区間と同じパイプラインを使う。
+      // ただし最小ギャップ長による吸収は結果に影響させないため minGap=1（吸収なし）で分類し、
+      // 小さなノイズ島は最小区間長で除外して終点を伸ばさないようにする。
+      var opts = (S.detectMode === "span") ? { delta: p.delta, minSeg: p.minSeg, minGap: 1 } : p;
+      S.boundaries.push(detectMultiSegments(S.basePoints[i], S.normals[i], S.searchLenPx, p.smooth, opts));
     } else {
       var d = detectEdgeDispatch(S.basePoints[i], S.normals[i], S.searchLenPx, p.smooth, p.ratio);
       S.boundaries.push([d]);
@@ -2032,6 +2113,13 @@ function runDetection(){
     S.methods.push("auto"); S.autoCorrected.push(false);
   }
   applyContinuityCorrection(p);
+  // v1.8.0：始点〜終点方式では、連続性補正まで済んだ多区間結果を各垂線 [始点, 終点] の2点に畳む
+  S.boundaryModel = (S.detectMode === "span") ? "span" : "segments";
+  S.detectedMode = S.detectMode;
+  if (S.boundaryModel === "span"){
+    S.boundaries = S.boundaries.map(foldToSpan);
+    S.paramMinGap = 1; // CSV記録用：この方式で実際に使った値（入力欄の値は保持される）
+  }
   S.selected = null;
   S.history = []; S.dragStartSnapshot = null;
   updateResults();
@@ -2179,8 +2267,9 @@ function histFromUms(ums, w){
   return { w: w, counts: counts, n: ums.length };
 }
 function umsForState(st){
+  var model = modelOf(st);
   return (st.boundaries || []).map(function(b){
-    var pairs = segmentsFromBoundaries(b), px = 0;
+    var pairs = segmentsFromBoundaries(b, model), px = 0;
     pairs.forEach(function(pr){ px += Math.abs(pr[1] - pr[0]); });
     return px * st.umPerPx;
   });
@@ -2252,7 +2341,7 @@ function histogramPngBlob(h, st){
 /* ---------------- 結果・統計 ---------------- */
 function pointLengths(){
   return S.boundaries.map(function(b){
-    var pairs = segmentsFromBoundaries(b);
+    var pairs = segmentsFromBoundaries(b, S.boundaryModel);
     var px = 0;
     pairs.forEach(function(pr){ px += Math.abs(pr[1] - pr[0]); });
     return { px: px, um: px * S.umPerPx, nSeg: pairs.length, pairs: pairs };
@@ -2272,7 +2361,9 @@ function updateResults(){
   $("stMax").textContent = mx.toFixed(2);
   var multi = lens.filter(function(l){ return l.nSeg > 1; }).length;
   var corr = (S.autoCorrected || []).filter(function(v){ return v; }).length;
-  $("stMeta").textContent = "垂線 " + n + " 本" + (multi ? " ／ 複数区間（皮膜が途切れている）点：" + multi + " 件" : "") + (corr ? " ／ 隣接連続性で補正した点：" + corr + " 件（methodはautoのまま、CSV末尾列 continuity_corrected=yes で記録）" : "") + " ／ 行をクリックすると画像でも選択できます";
+  var modeNote = (S.boundaryModel === "span") ? " ／ 始点〜終点方式（非連続部を含む）"
+    : (S.detectedMode === "multi" ? " ／ 自動多区間方式（非連続部を除く）" : "");
+  $("stMeta").textContent = "垂線 " + n + " 本" + modeNote + (multi ? " ／ 複数区間（皮膜が途切れている）点：" + multi + " 件" : "") + (corr ? " ／ 隣接連続性で補正した点：" + corr + " 件（methodはautoのまま、CSV末尾列 continuity_corrected=yes で記録）" : "") + " ／ 行をクリックすると画像でも選択できます";
   var tb = $("resultBody"); tb.innerHTML = "";
   var MAXROWS = 400; // 頻度分布モードで垂線が非常に多い場合でも表の描画が重くならないよう上限を設ける
   lens.slice(0, MAXROWS).forEach(function(l, i){
@@ -2363,17 +2454,20 @@ function csvHeader(){
   return "point_index,base_x_px,base_y_px,length_px,length_um,n_segments,segments_px,method,scale_um_per_px,image_file,app_version,sample_shape,pipe_diameter_mm,detection_method,sample_label,measure_mode,spacing_px,spacing_um,search_length_um,multi_delta,multi_min_seg_px,multi_min_gap_px,continuity_corrected";
 }
 function csvDetectCode(st){
-  if (st.detectMode === "baseline") return "baseline-side";
-  if (st.detectMode === "multi") return "substrate-side-multi";
-  if (st.detectMode === "substrate") return "substrate-side";
-  return "substrate-side-multi";
+  var mode = (st && (st.detectedMode || st.detectMode)) || "span";
+  if (mode === "span") return "substrate-side-span";
+  if (mode === "baseline") return "baseline-side";
+  if (mode === "multi") return "substrate-side-multi";
+  if (mode === "substrate") return "substrate-side";
+  return "substrate-side-span";
 }
 function csvRowsFor(st){
   // st: S 互換オブジェクト（basePoints/boundaries/methods/umPerPx/fileName/shape/pipeDiaMm/detectMode/label）
   var rows = [];
   var bounds = st.boundaries || [];
+  var model = modelOf(st);
   for (var i = 0; i < bounds.length; i++){
-    var pairs = segmentsFromBoundaries(bounds[i]);
+    var pairs = segmentsFromBoundaries(bounds[i], model);
     var px = 0; pairs.forEach(function(pr){ px += Math.abs(pr[1] - pr[0]); });
     var segStr = pairs.map(function(pr){ return pr[0].toFixed(2) + "-" + pr[1].toFixed(2); }).join(";");
     rows.push([
@@ -2403,7 +2497,7 @@ function buildMeasurementsCsvBlob(st){
 function drawAnnotationTo(c, scaleToImage){
   // c: 描画先ctx（画像座標系）。測定線と基準線（黄色破線）を描く
   for (var i = 0; i < S.basePoints.length; i++){
-    var pairs = segmentsFromBoundaries(S.boundaries[i]);
+    var pairs = segmentsFromBoundaries(S.boundaries[i], S.boundaryModel);
     c.strokeStyle = S.methods[i] === "auto" ? "#00ff00" : "#ff2222";
     c.lineWidth = scaleToImage ? 2 : 1.6 / S.view.scale;
     c.beginPath();
@@ -2462,7 +2556,7 @@ function buildAnnotatedPngBlob(cb){
     "試料形状：" + shapeLabel() + (S.shape === "pipe" ? (" ／ パイプ外径 " + (S.pipeDiaMm ? S.pipeDiaMm + " mm" : "未入力") + (S.arc ? (" ／ 基準円 半径 " + S.arc.r.toFixed(1) + " px・中心 (" + S.arc.cx.toFixed(1) + ", " + S.arc.cy.toFixed(1) + ")・残差RMS " + S.arc.rms.toFixed(2) + " px（半径固定の最小二乗フィット）") : "")) : "") + " ／ 基準線：黄色破線、垂線：緑=auto・赤=manual",
     st ? ("膜厚 平均 " + st.mean.toFixed(2) + " µm ± SD " + st.sd.toFixed(2) + " µm（最小 " + st.min.toFixed(2) + " ／ 最大 " + st.max.toFixed(2) + "、垂線 " + st.n + " 本）") : "膜厚：未測定",
     "測定モード：" + (S.mode === "freq" ? "膜厚頻度分布" : "通常測定") + " ／ 垂線間隔 " + (S.paramSpacingPx != null ? S.paramSpacingPx : "—") + " px（" + (S.paramSpacingPx != null ? (S.paramSpacingPx * S.umPerPx).toFixed(2) : "—") + " µm） ／ 最大探索長 " + (S.paramSearchUm != null ? S.paramSearchUm : "—") + " µm",
-    "検出方法：" + detectModeLabel() + "（輝度プロファイルを平滑化して判定、AI不使用）" + (S.detectMode === "multi" ? (" ／ 多区間パラメータ Δ=" + (S.paramDelta != null ? S.paramDelta : "—") + "・最小区間 " + (S.paramMinSeg != null ? S.paramMinSeg : "—") + "px・最小ギャップ " + (S.paramMinGap != null ? S.paramMinGap : "—") + "px") : "") + (((S.autoCorrected || []).some(function(v){ return v; })) ? " ／ 隣接連続性補正あり" : "")
+    "検出方法：" + detectModeLabel() + "（輝度プロファイルを平滑化して判定、AI不使用）"  + (((S.detectedMode || S.detectMode) === "span" || (S.detectedMode || S.detectMode) === "multi") ? (" ／ 分類パラメータ Δ=" + (S.paramDelta != null ? S.paramDelta : "—") + "・最小区間 " + (S.paramMinSeg != null ? S.paramMinSeg : "—") + "px" + ((S.detectedMode || S.detectMode) === "multi" ? ("・最小ギャップ " + (S.paramMinGap != null ? S.paramMinGap : "—") + "px") : "")) : "") + (((S.autoCorrected || []).some(function(v){ return v; })) ? " ／ 隣接連続性補正あり" : "")
   ];
   lines.forEach(function(ln, idx){
     octx.font = idx === 0 ? "bold 21px sans-serif" : "19px sans-serif";
@@ -2834,27 +2928,51 @@ function pointPos(i, k){
 function movePointTo(i, k, target){
   // v1.3.1：足点（k === -1、基準線上の点）は移動不可。クリックはその垂線の選択のみとする。
   // 足点を横（基準線に平行な方向）へずらすと垂線全体の位置が変わってしまうため。
-  if (k === -1) return;
+  // 戻り値は移動後の点のインデックス k（始点〜終点方式で交差して並べ替えた場合に変わる）。
+  if (k === -1) return k;
   // 境界点の移動は、その点が属する垂線の直線上だけに拘束する。
   // マウス位置を垂線（法線方向）へ射影し、距離だけを変える。横方向の成分は捨てるため、
   // 基準線上（距離0付近）にある点でも横には一切ずれない。
   var v = [target[0]-S.basePoints[i][0], target[1]-S.basePoints[i][1]];
   var nd = v[0]*S.normals[i][0] + v[1]*S.normals[i][1];
+  if (S.boundaryModel === "span"){
+    // v1.8.0：始点・終点は互いを越えて移動でき、交差したら距離順に並べ替える（膜厚はその距離）。
+    // 始点が距離0で足点と重なっていても、当たり判定は境界点を優先するのでそのまま掴める。
+    S.boundaries[i][k] = Math.min(Math.max(nd, -S.searchLenPx), S.searchLenPx);
+    S.methods[i] = "manual";
+    return sortSpanPair(i, k);
+  }
   // 基準線を越えて反対側（負の距離）へも移動できるよう、下限は 0 ではなく −探索長とする。
   // 隣の境界点との前後関係だけは保ち、区間の交互解釈が崩れないようにする。
   var lo = k > 0 ? S.boundaries[i][k-1] : -S.searchLenPx;
   var hi = (k + 1 < S.boundaries[i].length) ? S.boundaries[i][k+1] : S.searchLenPx;
   S.boundaries[i][k] = Math.min(Math.max(nd, lo), hi);
   S.methods[i] = "manual";
+  return k;
+}
+/* v1.8.0：始点・終点の2点を距離順に並べ替え、移動した点の新しい k を返す */
+function sortSpanPair(i, k){
+  var b = S.boundaries[i];
+  if (b.length === 2 && b[0] > b[1]){
+    var tmp = b[0]; b[0] = b[1]; b[1] = tmp;
+    return 1 - k;
+  }
+  return k;
 }
 /* 矢印キー用：垂線方向の距離を delta(px) だけ増減する。画面の上下左右では動かさない。
    足点（k === -1）は移動不可なので何もしない。クランプ規則は movePointTo と同一。 */
 function movePointByDistance(i, k, delta){
-  if (k === -1 || !delta) return;
+  if (k === -1 || !delta) return k;
+  if (S.boundaryModel === "span"){
+    S.boundaries[i][k] = Math.min(Math.max(S.boundaries[i][k] + delta, -S.searchLenPx), S.searchLenPx);
+    S.methods[i] = "manual";
+    return sortSpanPair(i, k);
+  }
   var lo = k > 0 ? S.boundaries[i][k-1] : -S.searchLenPx;
   var hi = (k + 1 < S.boundaries[i].length) ? S.boundaries[i][k+1] : S.searchLenPx;
   S.boundaries[i][k] = Math.min(Math.max(S.boundaries[i][k] + delta, lo), hi);
   S.methods[i] = "manual";
+  return k;
 }
 /* ---- v1.5.1 点の削除と Undo（点編集履歴） ----
    履歴は boundaries / methods / autoCorrected / selected のスナップショットを最大50件保持する。
@@ -2890,6 +3008,10 @@ function updateEditButtons(){
   undoBtn2.hidden = !inCorrect;
   var canDelete = inCorrect && !!S.selected && S.selected.k !== -1 && S.boundaries[S.selected.i] && S.selected.k >= 0 && S.selected.k < S.boundaries[S.selected.i].length;
   delBtn.disabled = !canDelete;
+  delBtn.textContent = (S.boundaryModel === "span") ? "選択中の区間を削除 (Del)" : "選択中の点を削除 (Del)";
+  delBtn.title = (S.boundaryModel === "span")
+    ? "選択中の垂線の区間（始点〜終点）を削除して膜厚0にします（足点は削除できません）。Delete／Backspaceキーでも削除できます。膜厚0の垂線は選択して右クリックで復活できます"
+    : "選択中の境界点だけを削除します（足点は削除できません）。Delete／Backspaceキーでも削除できます";
   undoBtn2.disabled = !(inCorrect && S.history && S.history.length);
 }
 function deleteSelectedPoint(){
@@ -2898,6 +3020,17 @@ function deleteSelectedPoint(){
   if (k === -1) return false; // 足点は削除対象にしない
   if (!S.boundaries[i] || k < 0 || k >= S.boundaries[i].length) return false;
   pushHistory();
+  if (S.boundaryModel === "span"){
+    // v1.8.0：始点〜終点方式では片方だけ残さず、区間全体を削除して膜厚0にする。
+    // 垂線自体は選択したまま（足点）にして、右クリックで始点・終点を置いて復活できるようにする。
+    S.boundaries[i] = [];
+    S.methods[i] = "manual";
+    if (S.autoCorrected) S.autoCorrected[i] = false;
+    S.selected = { i: i, k: -1 };
+    updateResults(); draw(); updateEditButtons();
+    if (typeof renderImageListSafe === "function") renderImageListSafe();
+    return true;
+  }
   S.boundaries[i].splice(k, 1);
   // 残りの点で区間を再構成する：boundaries はソート済みの距離配列で、
   // segmentsFromBoundaries が [0] と交互に組むため、削除後の配列そのままが新しい区間になる。
@@ -2965,7 +3098,7 @@ canvas.addEventListener("mousemove", function(ev){
   if (!S.grayCanvas) return;
   if (S.dragging){
     var dp = toImageCoords(ev);
-    movePointTo(S.dragging.i, S.dragging.k, dp);
+    S.dragging.k = movePointTo(S.dragging.i, S.dragging.k, dp);
     S.dragMoved = true;
     draw(); return;
   }
@@ -2991,7 +3124,7 @@ window.addEventListener("mousemove", function(ev){
   if (!S.grayCanvas) return;
   if (S.dragging){
     var dp = toImageCoords(ev);
-    movePointTo(S.dragging.i, S.dragging.k, dp);
+    S.dragging.k = movePointTo(S.dragging.i, S.dragging.k, dp);
     S.dragMoved = true;
     draw(); return;
   }
@@ -3049,6 +3182,20 @@ canvas.addEventListener("contextmenu", function(ev){
   var v = [p[0] - S.basePoints[i][0], p[1] - S.basePoints[i][1]];
   var nd = v[0]*S.normals[i][0] + v[1]*S.normals[i][1];
   nd = Math.min(Math.max(nd, -S.searchLenPx), S.searchLenPx);
+  if (S.boundaryModel === "span"){
+    // v1.8.0：始点〜終点方式では区間追加を行わない（2点モデルを壊さない）。
+    // 膜厚0の垂線だけ、右クリック位置に始点・終点を置いて復活できる（終点を選択状態にして
+    // そのままドラッグ／矢印キー／クリック移動で伸ばせる）。
+    if (!S.boundaries[i] || S.boundaries[i].length === 0){
+      pushHistory();
+      S.boundaries[i] = [nd, nd];
+      S.methods[i] = "manual";
+      if (S.autoCorrected) S.autoCorrected[i] = false;
+      S.selected = { i: i, k: 1 };
+      updateResults(); draw(); renderImageListSafe();
+    }
+    return;
+  }
   pushHistory();
   S.boundaries[i].push(nd);
   S.boundaries[i].sort(function(a,b){ return a-b; });
@@ -3178,7 +3325,7 @@ window.addEventListener("keydown", function(ev){
     var step = ev.shiftKey ? 10 : 1;
     var delta = (ev.key === "ArrowUp" || ev.key === "ArrowRight") ? step : -step;
     pushHistory();
-    movePointByDistance(S.selected.i, S.selected.k, delta);
+    S.selected.k = movePointByDistance(S.selected.i, S.selected.k, delta);
     updateResults(); draw();
     return;
   }
@@ -3308,7 +3455,8 @@ window.addEventListener("resize", resizeCanvas);
 $("verBadge").textContent = APP_VERSION + " ・ " + APP_VERSION_DATE;
 $("verFoot").textContent = APP_VERSION + "（" + APP_VERSION_DATE + "）";
 updateScaleUI(false);
-loadShapeSettings(); // v1.6.0：保存済みの試料形状・パイプ外径（設定のみ）を復元する
+loadShapeSettings(); // v1.6.0：保存済みの試料形状・パイプ外径・検出方式（設定のみ）を復元する
+updateDetectParamVisibility();
 updateShapeUI();
 updatePhaseUI();
 resizeCanvas();
